@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Omega QR control page</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d10;color:#f2f2f2;font:16px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #2c2c34}
+header h1{font-size:19px;margin:0}header h1 span{color:#ea00ea}
+main{max-width:520px;margin:0 auto;padding:14px}
+.card{background:#18181d;border:1px solid #2c2c34;border-radius:16px;padding:16px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 10px}
+label{display:block;font-size:13px;color:#c3c3c3;margin:10px 0 4px}
+input[type=text],input[type=url],input[type=tel],input[type=password],textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid #3a3a44;background:#0d0d10;color:#fff;font:inherit}
+textarea{min-height:64px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #3a3a44;background:#22222a;color:#fff;padding:10px 14px}
+button.main{background:#ea00ea;border-color:#ea00ea;font-weight:700}
+button.wide{width:100%;margin-top:12px}
+button.danger{border-color:#7a2233;color:#ff8097}
+button:disabled{opacity:.35;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:#8a8a94;font-size:13px}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#2c2c34;color:#c3c3c3}
+.pill.off{background:#4a1d27;color:#ff8097}
+.codeitem{display:flex;justify-content:space-between;gap:12px;align-items:center;cursor:pointer}
+.tabs{display:flex;gap:6px;position:sticky;top:0;background:#0d0d10;padding:8px 0 10px;z-index:5}
+.tabs button{flex:1;padding:9px 4px;font-size:14px}
+.tabs button.on,.chips button.on{background:#ea00ea;border-color:#ea00ea;font-weight:700}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;scrollbar-width:none}
+.chips button{padding:6px 12px;font-size:13px;border-radius:99px;white-space:nowrap}
+.panel,.sub{display:none}.panel.on,.sub.on{display:block}
+#car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+#car::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center}
+.slide .card{margin:0;min-height:300px}
+.stephead{display:flex;gap:8px;align-items:center}
+.num{width:32px;height:32px;border-radius:50%;background:#ea00ea;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.addcard{width:100%;min-height:300px;border:2px dashed #ea00ea;background:transparent;color:#ea00ea;font-size:20px;font-weight:700;border-radius:16px}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.nav button{width:48px;font-size:20px;padding:6px}
+.dots{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.dots i{width:8px;height:8px;border-radius:50%;background:#3a3a44}.dots i.on{background:#ea00ea}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#131317;border-radius:12px;padding:10px;text-align:center;font-size:13px;color:#c3c3c3}.stat b{display:block;font-size:24px;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 5px;border-bottom:1px solid #2c2c34}th{color:#8a8a94;font-weight:500}
+.scroll{overflow-x:auto}
+.person{border-bottom:1px solid #2c2c34;padding:10px 0}.person:first-child{padding-top:0}
+.bar{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}.bar i{display:block;height:12px;background:#ea00ea;border-radius:4px;min-width:3px}.bar span{width:110px;flex:none;color:#c3c3c3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qrbox{background:#fff;padding:10px;border-radius:12px;display:block;width:220px;margin:0 auto 12px;line-height:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#ea00ea;color:#fff;padding:10px 16px;border-radius:10px;display:none;max-width:90%;z-index:9}
+#toast.err{background:#a3182f}
+.check{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}.check input{width:18px;height:18px;flex:none}.check label{margin:0}
+</style>
+</head>
+<body>
+<header><h1>Omega <span>QR</span></h1><button id="home" style="display:none">All codes</button></header>
+<main id="app"></main>
+<div id="toast"></div>
+<script>
+var SB='https://yszmfqpeszilkmzwigoq.supabase.co',PK='sb_publishable_CuqXyIj_hA65q1pmdm-REA_hiRb_Uhm';
+var KEY=null,S=null,app=document.getElementById('app'),homeBtn=document.getElementById('home');
+var KINDS={message:'Message or instruction',link:'Web link',file:'File',sms:'Text a number',call:'Call a number'};
+var TABS=[['code','Code'],['steps','Steps'],['scans','Scans'],['settings','Settings']];
+var SUBS=[['days','Days'],['steps','Steps'],['devices','Devices'],['places','Places'],['people','People'],['latest','Latest']];
+
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(m,err){var t=document.getElementById('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},err?6000:2500)}
+function when(s){return s?new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''}
+function isUrl(u){return new RegExp('^https?://','i').test(u||'')}
+function el(id){return document.getElementById(id)}
+
+async function rpc(fn,args){
+  args=args||{};args.p_key=KEY;
+  var r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:PK,Authorization:'Bearer '+PK,'Content-Type':'application/json'},body:JSON.stringify(args)});
+  var t=await r.text(),j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){var e=new Error(j&&j.message?j.message:'Request failed ('+r.status+')');e.denied=j&&j.code==='42501';throw e}
+  return j;
+}
+
+function scanUrl(slug){return location.origin+'/s/'+slug}
+
+function askKey(msg){
+  homeBtn.style.display='none';
+  app.innerHTML='<div class="card"><h2>Owner sign-in</h2><p class="muted">'+esc(msg||'Paste your owner key to open the control page.')+'</p><label for="k">Owner key</label><input id="k" type="password" autocomplete="off"><button class="main wide" id="kgo">Open</button></div>';
+  el('kgo').onclick=function(){KEY=el('k').value.trim();store('qrkey',KEY);showList()};
+}
+
+async function showList(){
+  if(!KEY)return askKey();
+  homeBtn.style.display='none';S=null;
+  app.innerHTML='<p class="muted">Loading…</p>';
+  var list;
+  try{list=await rpc('qr_admin_list')}catch(e){if(e.denied){store('qrkey',null);KEY=null;return askKey('That key did not work. Paste your owner key again.')}app.innerHTML='<div class="card">Could not load: '+esc(e.message)+'</div>';return}
+  var h='<div class="card" id="quick"></div><div class="row" style="justify-content:space-between;margin:16px 0 10px"><h2 style="margin:0">Your codes</h2><button id="new">+ Multi-step code</button></div>';
+  if(!list.length)h+='<p class="muted">No codes yet. Fill in the blank above and press Make my code.</p>';
+  list.forEach(function(c){
+    h+='<div class="card codeitem" data-id="'+c.id+'"><div><b>'+esc(c.name)+'</b> '+(c.paused?'<span class="pill off">Paused</span>':'')+'<div class="muted">'+c.steps+' steps · '+c.people+' people · '+c.scans+' scans</div></div><span class="pill">›</span></div>';
+  });
+  app.innerHTML=h;
+  S={list:true,steps:[{kind:'link'}]};renderQuick();
+  el('new').onclick=function(){S={code:{id:null,name:'',mode:'personal',ask_name:true,at_end:'stay',paused:false},steps:[{kind:'message',title:'',body:''}],stats:null,tab:'settings',sub:'days',idx:0};renderEdit()};
+  Array.prototype.forEach.call(app.querySelectorAll('.codeitem'),function(n){n.onclick=function(){openCode(n.getAttribute('data-id'))}});
+}
+
+var QK=[['link','Link'],['message','Message'],['file','File'],['sms','Text'],['call','Call']];
+function renderQuick(){
+  var s=S.steps[0],h='<h2>Make a code</h2><div class="chips" style="margin-top:0">';
+  QK.forEach(function(x){h+='<button data-qk="'+x[0]+'"'+(s.kind===x[0]?' class="on"':'')+'>'+x[1]+'</button>'});
+  el('quick').innerHTML=h+'</div>'+stepFields(s,0)+'<button class="main wide" id="qgo">Make my code</button>';
+}
+async function quickMake(){
+  var s=S.steps[0];if(s.kind==='link'&&s.url&&!isUrl(s.url))s.url='https://'+s.url;
+  var bad=checkSteps();if(bad)return toast(bad,true);
+  var name=s.title||s.file_name||s.phone||String(s.url||'').replace(new RegExp('^https?://','i'),'').split('/')[0]||'My code';
+  try{var r=await rpc('qr_admin_save',{p:{id:null,name:name,mode:'personal',ask_name:false,at_end:'stay',paused:false,steps:[{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}]}});
+    toast('Your code is ready');openCode(r.id)}
+  catch(e){toast(e.message,true)}
+}
+function rerender(){if(S.list)renderQuick();else{readForm();renderEdit()}}
+
+async function openCode(id,keep){
+  var tab=keep&&S&&S.tab?S.tab:'code',sub=keep&&S&&S.sub?S.sub:'days',idx=keep&&S&&S.idx?S.idx:0;
+  app.innerHTML='<p class="muted">Loading…</p>';
+  try{var d=await rpc('qr_admin_get',{p_id:id});if(!d){toast('That code no longer exists',true);return showList()}
+    var pp=await rpc('qr_admin_people',{p_id:id});
+    S={code:d.code,steps:d.steps,stats:d,people:pp||[],tab:tab,sub:sub,idx:Math.min(idx,d.steps.length)};renderEdit()}
+  catch(e){toast(e.message,true);showList()}
+}
+
+function stepFields(s,i){
+  var f='';
+  function inp(label,field,type,ph){return '<label>'+label+'</label><input type="'+(type||'text')+'" data-i="'+i+'" data-f="'+field+'" value="'+esc(s[field]||'')+'" placeholder="'+esc(ph||'')+'">'}
+  function area(label,field,ph){return '<label>'+label+'</label><textarea data-i="'+i+'" data-f="'+field+'" placeholder="'+esc(ph||'')+'">'+esc(s[field]||'')+'</textarea>'}
+  if(s.kind==='link')f+=inp('Web address','url','url','https://');
+  if(s.kind==='message')f+=inp('Headline','title','text','Go around the corner')+area('Message','body','What the person should read or do')+inp('Button link (optional)','url','url','https://');
+  if(s.kind==='file')f+='<label>File (up to 4 MB)</label><input type="file" data-i="'+i+'" data-file="1"><p class="muted">'+(s.file_id?'Loaded: '+esc(s.file_name||'file'):'No file loaded yet')+'</p>';
+  if(s.kind==='sms')f+=inp('Phone number to text','phone','tel','+12395551234')+area('Message already typed in for them','body','');
+  if(s.kind==='call')f+=inp('Phone number to call','phone','tel','+12395551234');
+  return f;
+}
+
+function bars(rows,labelFn){
+  if(!rows.length)return '<p class="muted">Nothing yet.</p>';
+  var max=Math.max.apply(null,rows.map(function(r){return r.scans})),o='';
+  rows.forEach(function(r){o+='<div class="bar"><span>'+esc(labelFn(r))+'</span><i style="width:'+Math.round(r.scans/max*55)+'%"></i>'+r.scans+'</div>'});
+  return o;
+}
+
+function renderEdit(){
+  homeBtn.style.display='';
+  var c=S.code,isNew=!c.id,n=S.steps.length,h='';
+  h+='<div class="row" style="justify-content:space-between"><b>'+esc(c.name||'New code')+'</b>'+(c.paused?'<span class="pill off">Paused</span>':'')+'</div><div class="tabs">';
+  TABS.forEach(function(t){h+='<button data-tab="'+t[0]+'"'+(isNew&&(t[0]==='code'||t[0]==='scans')?' disabled':'')+'>'+t[1]+'</button>'});
+  h+='</div>';
+
+  h+='<div class="panel" data-p="code">';
+  if(!isNew){var u=scanUrl(c.slug);
+    h+='<div class="card"><div id="qrbox"><canvas id="qr"></canvas></div><input type="text" id="link" readonly value="'+esc(u)+'"><div class="row" style="margin-top:10px"><button id="copy">Copy link</button><button id="png">Download</button><a href="'+esc(u)+'" target="_blank" rel="noopener"><button type="button">Try it</button></a></div><p class="muted" style="margin:10px 0 0">Print this once. Change what it does any time.</p></div>';}
+  h+='</div>';
+
+  h+='<div class="panel" data-p="steps"><div id="car">';
+  S.steps.forEach(function(s,i){
+    var opts='';for(var k in KINDS)opts+='<option value="'+k+'"'+(s.kind===k?' selected':'')+'>'+KINDS[k]+'</option>';
+    h+='<div class="slide"><div class="card"><div class="stephead"><div class="num">'+(i+1)+'</div><select data-i="'+i+'" data-f="kind">'+opts+'</select></div>'+stepFields(s,i)+'<div class="row" style="margin-top:14px"><button data-up="'+i+'"'+(i===0?' disabled':'')+'>← Earlier</button><button data-down="'+i+'"'+(i===n-1?' disabled':'')+'>Later →</button><button class="danger" data-del="'+i+'">Remove</button></div></div></div>';
+  });
+  h+='<div class="slide"><button class="addcard" id="add">+ Add step</button></div></div>';
+  h+='<div class="nav"><button id="prev" aria-label="Previous step">‹</button><div><div class="muted" id="count" style="text-align:center;margin-bottom:6px"></div><div class="dots" id="dots"></div></div><button id="next" aria-label="Next step">›</button></div>';
+  h+='<button class="main wide" data-save="1">'+(isNew?'Create code':'Save steps')+'</button></div>';
+
+  h+='<div class="panel" data-p="scans">';
+  if(!isNew&&S.stats){var d=S.stats,t=d.totals;
+    h+='<div class="stats"><div class="stat"><b>'+t.scans+'</b>scans</div><div class="stat"><b>'+t.people+'</b>people</div><div class="stat"><b>'+t.today+'</b>last 24 hrs</div></div><div class="chips">';
+    SUBS.forEach(function(x){h+='<button data-sub="'+x[0]+'">'+x[1]+'</button>'});
+    h+='<button id="refresh">↻</button></div><div class="card">';
+    h+='<div class="sub" data-s="days">'+bars(d.by_day,function(r){return r.day})+'</div>';
+    h+='<div class="sub" data-s="steps">'+bars(d.by_step,function(r){return 'Step '+r.position})+'</div>';
+    h+='<div class="sub" data-s="devices">'+bars(d.by_device,function(r){return r.label})+'</div>';
+    h+='<div class="sub" data-s="places">'+bars(d.by_place,function(r){return r.label})+'</div>';
+    h+='<div class="sub" data-s="people">';
+    if(!S.people.length)h+='<p class="muted">Nobody has scanned yet.</p>';
+    S.people.forEach(function(p,pi){
+      var o='';for(var k=1;k<=n;k++)o+='<option value="'+k+'"'+(k===Math.min(p.next_step,n)?' selected':'')+'>Step '+k+'</option>';
+      h+='<div class="person"><b>'+esc(p.name||'No name')+'</b><div class="muted">'+(p.last_step?'Saw step '+p.last_step+' of '+n:'Not started')+' · '+p.scans+' scans · '+esc(p.device||'')+' · '+esc(when(p.last_seen))+'</div><div class="row" style="margin-top:8px"><select data-pstep="'+pi+'" style="width:auto;flex:1" aria-label="Next step for this person">'+o+'</select><button data-pgo="'+pi+'">Send there</button><button data-pone="'+pi+'">Start over</button><button data-plink="'+pi+'">Get link</button></div></div>';
+    });
+    h+='<input type="text" id="jlink" readonly style="display:none;margin-top:10px" aria-label="One-time link">';
+    h+='</div><div class="sub" data-s="latest">';
+    if(!d.recent.length)h+='<p class="muted">No scans yet.</p>';
+    else{h+='<div class="scroll"><table><tr><th>When</th><th>Who</th><th>Step</th><th>Device</th><th>Place</th></tr>';d.recent.forEach(function(r){h+='<tr><td>'+esc(when(r.at))+'</td><td>'+esc(r.name||'No name')+'</td><td>'+r.position+'</td><td>'+esc([r.device,r.browser].filter(Boolean).join(', '))+'</td><td>'+esc(r.place||'')+'</td></tr>'});h+='</table></div>'}
+    h+='</div></div>';}
+  h+='</div>';
+
+  h+='<div class="panel" data-p="settings"><div class="card"><label>Name (only you see this)</label><input type="text" id="c_name" value="'+esc(c.name)+'" placeholder="Shirt code, Scavenger hunt…">';
+  h+='<label>How scans work</label><select id="c_mode"><option value="personal"'+(c.mode==='personal'?' selected':'')+'>Each person at their own pace</option><option value="rotate"'+(c.mode==='rotate'?' selected':'')+'>Take turns: every scan gets the next step</option></select>';
+  h+='<label>After the last step</label><select id="c_end"><option value="stay"'+(c.at_end==='stay'?' selected':'')+'>Stay on the last step</option><option value="restart"'+(c.at_end==='restart'?' selected':'')+'>Start over at step 1</option></select>';
+  h+='<div class="check"><input type="checkbox" id="c_ask"'+(c.ask_name?' checked':'')+'><label for="c_ask">Ask for a name on the first scan</label></div>';
+  h+='<div class="check"><input type="checkbox" id="c_paused"'+(c.paused?' checked':'')+'><label for="c_paused">Paused</label></div>';
+  h+='<button class="main wide" data-save="1">'+(isNew?'Create code':'Save settings')+'</button></div>';
+  if(!isNew)h+='<div class="card"><h2>Clean up</h2><div class="row"><button id="reset">Clear all scans</button><button class="danger" id="del">Delete this code</button></div></div>';
+  h+='</div>';
+
+  app.innerHTML=h;
+  if(!isNew)drawQr(scanUrl(c.slug));
+  el('car').addEventListener('scroll',function(){var car=el('car'),w=car.clientWidth+12;if(w>12){S.idx=Math.round(car.scrollLeft/w);markStep()}});
+  showTab();
+}
+
+function showTab(){
+  Array.prototype.forEach.call(app.querySelectorAll('.panel'),function(p){p.className='panel'+(p.getAttribute('data-p')===S.tab?' on':'')});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-tab]'),function(b){b.className=b.getAttribute('data-tab')===S.tab?'on':''});
+  Array.prototype.forEach.call(app.querySelectorAll('.sub'),function(p){p.className='sub'+(p.getAttribute('data-s')===S.sub?' on':'')});
+  Array.prototype.forEach.call(app.querySelectorAll('[data-sub]'),function(b){b.className=b.getAttribute('data-sub')===S.sub?'on':''});
+  if(S.tab==='steps')goStep(S.idx,false);
+}
+
+function goStep(i,smooth){
+  var car=el('car'),max=S.steps.length;
+  S.idx=Math.max(0,Math.min(max,i));
+  car.scrollTo({left:S.idx*(car.clientWidth+12),behavior:smooth?'smooth':'auto'});
+  markStep();
+}
+
+function markStep(){
+  var n=S.steps.length,d='';
+  for(var i=0;i<=n;i++)d+='<i'+(i===S.idx?' class="on"':'')+'></i>';
+  el('dots').innerHTML=d;
+  el('count').textContent=S.idx<n?'Step '+(S.idx+1)+' of '+n:'Add a step';
+  el('prev').disabled=S.idx===0;el('next').disabled=S.idx>=n;
+}
+
+function drawQr(text){
+  var q=qrcode(0,'M');q.addData(text);q.make();
+  var n=q.getModuleCount(),sc=8,pad=4,cv=el('qr'),size=(n+pad*2)*sc;
+  cv.width=cv.height=size;cv.style.width=cv.style.height='200px';
+  var x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);x.fillStyle='#000';
+  for(var r=0;r<n;r++)for(var col=0;col<n;col++)if(q.isDark(r,col))x.fillRect((col+pad)*sc,(r+pad)*sc,sc,sc);
+}
+
+function readForm(){
+  var c=S.code;
+  c.name=el('c_name').value;c.mode=el('c_mode').value;c.at_end=el('c_end').value;c.ask_name=el('c_ask').checked;c.paused=el('c_paused').checked;
+}
+
+function checkSteps(){
+  for(var i=0;i<S.steps.length;i++){var s=S.steps[i],n='Step '+(i+1),bad=null;
+    if(s.kind==='link'&&!isUrl(s.url))bad=n+' needs a web address starting with https://';
+    if(s.kind==='message'&&!(s.title||s.body))bad=n+' needs a headline or a message';
+    if(s.kind==='message'&&s.url&&!isUrl(s.url))bad=n+': the button link must start with https://';
+    if(s.kind==='file'&&!s.file_id)bad=n+' needs a file loaded';
+    if((s.kind==='sms'||s.kind==='call')&&(s.phone||'').replace(/[^0-9]/g,'').length<7)bad=n+' needs a full phone number';
+    if(bad){if(!S.list){S.tab='steps';S.idx=i;showTab()}return bad}
+  }
+  return null;
+}
+
+async function save(){
+  readForm();
+  if(!S.code.name.trim()){S.tab='settings';showTab();el('c_name').focus();return toast('Give the code a name first',true)}
+  if(!S.steps.length){S.tab='steps';showTab();return toast('Add at least one step',true)}
+  var bad=checkSteps();if(bad)return toast(bad,true);
+  var c=S.code,wasNew=!c.id;
+  try{var r=await rpc('qr_admin_save',{p:{id:c.id,name:c.name,mode:c.mode,ask_name:c.ask_name,at_end:c.at_end,paused:c.paused,steps:S.steps.map(function(s){return{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}})}});
+    toast('Saved');if(wasNew)S.tab='code';await openCode(r.id,true)}
+  catch(e){toast(e.message,true)}
+}
+
+app.addEventListener('input',function(e){var t=e.target,i=t.getAttribute('data-i'),f=t.getAttribute('data-f');if(i!==null&&f&&f!=='kind')S.steps[+i][f]=t.value});
+app.addEventListener('change',async function(e){
+  var t=e.target,i=t.getAttribute('data-i');
+  if(i!==null&&t.getAttribute('data-f')==='kind'){S.steps[+i].kind=t.value;rerender();return}
+  if(i!==null&&t.getAttribute('data-file')){
+    var file=t.files[0];if(!file)return;
+    if(file.size>4000000){t.value='';return toast('That file is over 4 MB. Use a Web link step for bigger files.',true)}
+    toast('Loading file…');
+    var fr=new FileReader();
+    fr.onload=async function(){
+      try{var b64=String(fr.result).split(',')[1];var r=await rpc('qr_admin_upload',{p_name:file.name,p_mime:file.type||'application/octet-stream',p_b64:b64});
+        S.steps[+i].file_id=r.id;S.steps[+i].file_name=file.name;rerender();toast('File loaded')}
+      catch(err){toast(err.message,true)}
+    };
+    fr.readAsDataURL(file);
+  }
+});
+app.addEventListener('click',async function(e){
+  var t=e.target.closest('button');if(!t)return;
+  var a=function(n){return t.getAttribute(n)};
+  if(a('data-qk')){S.steps[0].kind=a('data-qk');return renderQuick()}
+  if(t.id==='qgo')return quickMake();
+  if(a('data-tab')){S.tab=a('data-tab');return showTab()}
+  if(a('data-sub')){S.sub=a('data-sub');return showTab()}
+  if(t.id==='prev')return goStep(S.idx-1,true);
+  if(t.id==='next')return goStep(S.idx+1,true);
+  if(t.id==='add'){readForm();S.steps.push({kind:'message',title:'',body:''});S.idx=S.steps.length-1;return renderEdit()}
+  if(a('data-del')!==null){readForm();S.steps.splice(+a('data-del'),1);S.idx=Math.min(S.idx,S.steps.length);return renderEdit()}
+  if(a('data-up')!==null){readForm();var i=+a('data-up');S.steps.splice(i-1,0,S.steps.splice(i,1)[0]);S.idx=i-1;return renderEdit()}
+  if(a('data-down')!==null){readForm();var j=+a('data-down');S.steps.splice(j+1,0,S.steps.splice(j,1)[0]);S.idx=j+1;return renderEdit()}
+  if(a('data-pgo')!==null||a('data-pone')!==null||a('data-plink')!==null){
+    var pi=a('data-pgo')!==null?a('data-pgo'):a('data-pone')!==null?a('data-pone'):a('data-plink'),who=S.people[+pi];
+    var st=a('data-pone')!==null?1:+app.querySelector('[data-pstep="'+pi+'"]').value;
+    try{
+      if(a('data-plink')!==null){
+        var tok=await rpc('qr_admin_jump',{p_person:who.id,p_step:st}),jl=el('jlink');
+        jl.value=scanUrl(S.code.slug)+'?j='+tok;jl.style.display='block';jl.select();
+        try{await navigator.clipboard.writeText(jl.value);toast('One-time link copied: it puts '+(who.name||'them')+' on step '+st)}catch(err){toast('Link is ready below')}
+      }else{
+        await rpc('qr_admin_person_step',{p_person:who.id,p_step:st});
+        toast((who.name||'They')+' will get step '+st+' on the next scan');openCode(S.code.id,true)
+      }
+    }catch(err){toast(err.message,true)}
+    return;
+  }
+  if(a('data-save'))return save();
+  if(t.id==='refresh')return openCode(S.code.id,true);
+  if(t.id==='copy'){try{await navigator.clipboard.writeText(el('link').value);toast('Link copied')}catch(err){el('link').select();toast('Press copy on your keyboard')}return}
+  if(t.id==='png'){var l=document.createElement('a');l.download='omega-qr-'+S.code.slug+'.png';l.href=el('qr').toDataURL('image/png');l.click();return}
+  if(t.id==='reset'){if(!confirm('Clear every scan and put everyone back at step 1? This cannot be undone.'))return;try{await rpc('qr_admin_reset',{p_id:S.code.id});toast('Cleared');openCode(S.code.id,true)}catch(err){toast(err.message,true)}return}
+  if(t.id==='del'){if(!confirm('Delete this code for good? Printed copies will stop working.'))return;try{await rpc('qr_admin_delete',{p_id:S.code.id});toast('Deleted');showList()}catch(err){toast(err.message,true)}return}
+});
+homeBtn.onclick=showList;
+
+(function(){
+  var m=location.hash.match(/k=([0-9a-f]+)/i);
+  if(m){KEY=m[1];store('qrkey',KEY);history.replaceState(null,'',location.pathname)}
+  else KEY=store('qrkey')||null;
+  showList();
+})();
+</script>
+</body>
+</html>

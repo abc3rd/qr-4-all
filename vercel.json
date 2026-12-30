@@ -1,0 +1,7 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/s/:slug", "destination": "/api/scan?slug=:slug" },
+    { "source": "/f/:id", "destination": "/api/file?id=:id" }
+  ]
+}
