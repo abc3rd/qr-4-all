@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TyRQ Dynamic QR — Forever Free One Code by Omega UI</title>
-<meta name="description" content="TyRQ by Omega UI: forever free one dynamic QR code, assigned name, live scan count, each function one time. Paid $9.99/mo: 10 codes, all access.">
+<title>TyRQ Dynamic QR — Founder Access, 3 Codes Free by Omega UI</title>
+<meta name="description" content="TyRQ by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
 <link rel="stylesheet" href="/tyrq.css">
 </head><body>
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">TyRQ <span>Dynamic QR</span><small>by Omega UI</small></span></a>
@@ -14,13 +14,13 @@
 <h1>Your QR code. Change where it goes, any time.</h1>
 <p>Print it once — it never changes. Point it at a link, a message, an email, a text or a call, and change the destination from your dashboard whenever you want. First scan joins each person by name, so one person can land somewhere different from everyone else.</p>
 <div class="spec">
-<div><b>FREE</b><span>Forever · one code</span></div>
-<div><b>1×</b><span>Each function, one time</span></div>
+<div><b>FREE</b><span>Founder · 3 codes</span></div>
+<div><b data-founder-counter>—/100 left</b><span>Founder seats</span></div>
 <div><b>$9.99/mo</b><span>Paid · 10 codes, all access</span></div>
 <div><b>NO APP</b><span>Needed to scan</span></div>
 </div>
 <p style="margin-top:18px"><a class="btn" href="/dashboard">Need a QR? Create your free account</a> <a class="btn" href="/r/brad1" style="background:none;border-color:var(--line2);color:var(--ink)">Try the live scan demo</a></p>
-<p class="muted">Forever free: one code, assigned name, live scan count, each function one time. Paid $9.99/mo: 10 codes, custom names, full analytics, all access. Extra codes $2.50/mo each. Paid plans coming soon — no card to start.</p>
+<p class="muted">Founder access: free, all functions, 3 codes, custom names, full analytics — <b data-founder-counter>—/100 left</b>. Sign up now. Paid $9.99/mo: 10 codes, all access, extra codes $2.50/mo each, coming soon — no card to start.</p>
 </section>
 <div class="toolgrid">
 <a class="tool" href="/dashboard"><b>Dashboard <span class="st live">Live</span></b><p>Create your code, set steps, download the black-and-white QR, watch scans and people.</p></a>
@@ -40,4 +40,12 @@
 </div>
 <div class="legal"><span>TyRQ Dynamic QR by Omega UI</span><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div>
 </div></footer>
+<script>
+fetch('/api/config').then(function(r){return r.json()}).then(function(c){
+  return fetch(c.supabaseUrl+'/rest/v1/rpc/qr_founder_status',{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+c.publishableKey,'Content-Type':'application/json'},body:'{}'});
+}).then(function(r){return r.json()}).then(function(s){
+  document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label;});
+  document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed';});
+}).catch(function(){});
+</script>
 </body></html>

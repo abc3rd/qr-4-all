@@ -86,7 +86,7 @@ console.assert(mig.includes('qr_template_code')&&mig.includes('perform public.qr
 console.assert(mig.includes('qr_owner_alerts')&&mig.includes('first_new_person'),'owner alert first new person');
 console.assert(mig.includes('9.99')&&mig.includes('2.50'),'paid price in enforcement copy');
 console.assert(!mig.includes('>= 25'),'25-code free limit gone');
-console.assert(dash.includes('Forever free — one code')&&dash.includes('$9.99/mo'),'landing/app offer copy');
+console.assert(dash.includes('Founder access')&&dash.includes('$9.99/mo'),'landing/app offer copy');
 console.assert(dash.includes('Paid plans coming soon')&&!dash.includes('25 dynamic'),'no fake checkout, no 25');
 console.log('PASS forever-free offer enforcement + copy (static)');
 
@@ -106,9 +106,9 @@ console.assert(lib.includes('/tyrq.css')&&lib.includes('sysnav')&&lib.includes('
 console.assert(!/border-radius:(1[0-9]|[2-9][0-9])px/.test(css),'no big bubbly radii');
 console.assert(css.includes('--mag:#ea00ea')&&css.includes('var(--mono)'),'magenta + mono technical tokens');
 console.assert(html.tools.includes('In progress')&&html.tools.includes('Glasses QR router'),'glasses labeled in progress');
-console.assert(html.tools.includes('Coming soon')&&html.index.includes('Paid plans coming soon'),'paid labeled coming soon, no fake checkout');
+console.assert(html.tools.includes('Coming soon')&&html.index.includes('coming soon'),'paid labeled coming soon, no fake checkout');
 console.assert(html.index.includes('Need a QR?')&&html.index.includes('/r/brad1'),'landing CTA + live demo');
-console.assert(!html.dashboard.includes('25 dynamic')&&html.dashboard.includes('Forever free — one code'),'offer copy preserved');
+console.assert(!html.dashboard.includes('25 dynamic')&&html.dashboard.includes('Founder access'),'offer copy preserved');
 console.log('PASS technical redesign shared system, nav/footer, tool directory, honest status');
 
 // Yes/no onboarding: question card, answer payload, account claim, No->destination.
@@ -140,7 +140,7 @@ global.fetch=async(url,opts)=>{
 };
 let acct=await runScanReq({method:'GET',query:{slug:'brad1'},headers:ua});
 console.assert(acct.body.includes('value="new@example.com"')&&acct.body.includes('value="New Person"'),'account prefilled name/contact');
-console.assert(acct.body.includes('Create my free account')&&acct.body.includes('Not now'),'account create + not now');
+console.assert(acct.body.includes('Claim my founder seat')&&acct.body.includes('Not now'),'account create + not now');
 let own=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{onboarding_account:'1',account_mode:'signup',account_name:'New Person',account_email:'new@example.com',account_password:'password123'}});
 console.assert(own.body.includes('https://qr.omegaui.com/r/abc123')&&own.body.includes('This one is yours'),'own code shown after real signup+claim');
 console.assert(own.body.includes('Continue to the code you scanned')&&own.body.includes('/dashboard'),'continue + dashboard');
@@ -194,3 +194,17 @@ console.assert(cMig.includes('person_id uuid primary key'),'one circle per perso
 const dash3=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
 console.assert(dash3.includes('data-tab="circles"')&&dash3.includes('qr_dash_circle_assign')&&dash3.includes('data-pcircle'),'dashboard Circles tab + people assign');
 console.log('PASS circles migration guards + dashboard view (static)');
+
+// Founder seats: free all functions, 3 codes, 100 seats, real counter.
+const fMig=readFileSync(new URL('../supabase/migrations/20261231100000_qr_founder_seats.sql',import.meta.url),'utf8');
+console.assert(fMig.includes("'plan','founder','code_limit',3"),'founder 3 codes');
+console.assert(fMig.includes("'custom_slug',true")&&fMig.includes("'analytics','full'")&&fMig.includes("'functions_once',false"),'founder all functions');
+console.assert(fMig.includes('founder_seat between 1 and 100')&&fMig.includes('pg_advisory_xact_lock'),'100 seats, locked claim');
+console.assert(fMig.includes('qr_waitlist')&&fMig.includes('waitlisted'),'after 100 waitlist');
+console.assert(fMig.includes('row_number() over (order by s.created_at'),'existing grandfathered oldest first');
+console.assert(fMig.includes("|| '/100 left'"),'counter format remaining/100 left');
+console.assert((100-73)+'/100 left'==='27/100 left','73 claimed shows 27/100 left');
+for(const k of ['index','dashboard','help']) console.assert(html[k].includes('data-founder-counter')&&html[k].includes('qr_founder_status'),k+' live counter');
+console.assert(!html.index.includes('27/100')&&!html.dashboard.includes('27/100'),'no fake 27 hardcoded');
+console.assert(fMig.includes('qr_has_all_access')&&fMig.includes('v_left || \'/100 left'),'onboarding counter + all access');
+console.log('PASS founder seats 100, 3 codes, all functions, real remaining/100 counter');

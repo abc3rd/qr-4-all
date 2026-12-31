@@ -50,7 +50,7 @@ function validContact(type, value) {
 function accountForm(slug, ob, error, mode) {
   const signin = mode === 'signin';
   return page('Your free code', `<p class="tag">Setup · step 5 of 5</p><h1>${signin ? 'Sign in to claim your code' : 'Set your password'}</h1>
-<p>${signin ? 'That email already has an account. Sign in and this scan links to it — your code is already waiting.' : 'Your name and contact are filled in from joining. Set a password and your forever-free code (one code, assigned name, live scan count) is created for you. No card.'}</p>
+<p>${signin ? 'That email already has an account. Sign in and this scan links to it — your code is already waiting.' : 'Your name and contact are filled in from joining. Set a password and claim founder access — free, all functions, 3 codes, first 100 seats only. No card.'}</p>
 ${error ? `<p><b>${esc(error)}</b></p>` : ''}
 <form method="post" action="/s/${esc(slug)}">
 <input type="hidden" name="onboarding_account" value="1">
@@ -59,13 +59,13 @@ ${error ? `<p><b>${esc(error)}</b></p>` : ''}
 <label for="ae">Email</label><input id="ae" name="account_email" type="email" maxlength="120" required autocomplete="email" placeholder="you@example.com" value="${esc(ob.contact_email || '')}">
 ${ob.contact_phone && !ob.contact_email ? '<p class="small">You joined by text. Your dashboard account signs in with email, so add one here.</p>' : ''}
 <label for="ap">Password</label><input id="ap" name="account_password" type="password" required minlength="8" autocomplete="${signin ? 'current-password' : 'new-password'}" placeholder="At least 8 characters">
-<button class="btn" type="submit">${signin ? 'Sign in — show my code' : 'Create my free account'}</button></form>
+<button class="btn" type="submit">${signin ? 'Sign in — show my code' : 'Claim my founder seat'}</button></form>
 <form method="post" action="/s/${esc(slug)}"><input type="hidden" name="onboarding_key" value="account"><input type="hidden" name="onboarding_answer" value="no"><button class="btn" type="submit" style="background:var(--panel2);border-color:var(--line2);color:var(--ink)">Not now — take me to the destination</button></form>`);
 }
 function ownCodePage(slug, claim) {
   const url = claim.own_code_url;
   return page('Your code', `<p class="tag">Your code is live</p><h1>This one is yours</h1>
-<p>Print or save it once — it never changes. Change where it goes in your dashboard any time. Forever free: one code, assigned name, live scan count, each function one time.</p>
+<p>Print or save it once — it never changes. Change where it goes in your dashboard any time. Founder access: free, all functions, 3 codes.</p>
 <div class="qrwrap"><canvas id="qr" width="220" height="220"></canvas></div>
 <p style="text-align:center"><b>${esc(url)}</b></p>
 <a class="btn" href="/dashboard">Open my dashboard</a>
@@ -106,6 +106,7 @@ module.exports = async (req, res) => {
           p_email: ob.contact_email, p_password: String(b.account_password || ''),
           p_name: ob.name || null, p_signup: b.account_mode !== 'signin',
         });
+        if (auth.waitlisted) return send(res, 200, page('Founder seats full', `<p class="tag">Waitlist</p><h1>All 100 founder seats are claimed</h1><p>${esc(auth.message)}</p><p><b>0/100 left</b></p><a class="btn" href="/r/${esc(slug)}">Continue to the code you scanned</a>`));
         const claim = await rpc('qr_onboarding_claim', { p_slug: slug, p_device: device, p_token: auth.token });
         return send(res, 200, ownCodePage(slug, claim));
       } catch (e) {

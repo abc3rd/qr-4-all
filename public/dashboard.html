@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TyRQ Dynamic QR — Forever Free One Code by Omega UI</title>
-<meta name="description" content="TyRQ by Omega UI: forever free one dynamic QR code, assigned name, live scan count, each function one time. Paid $9.99/mo: 10 codes, all access.">
+<title>TyRQ Dynamic QR — Founder Access, 3 Codes Free by Omega UI</title>
+<meta name="description" content="TyRQ by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <link rel="stylesheet" href="/tyrq.css"></head><body>
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">TyRQ <span>Dynamic QR</span><small>by Omega UI</small></span></a>
@@ -39,31 +39,37 @@ async function rpc(fn,args){
 function scanUrl(slug){return location.origin+'/r/'+slug}
 function offerHtml(l){
   if(l&&l.plan==='paid')return '<div class="card"><h2>Paid — all access</h2><p class="muted">$9.99/mo · '+l.code_limit+' codes · custom names · full analytics · every function open. Extra codes $2.50/mo each.</p></div>';
-  return '<div class="card"><h2>Forever free — one code</h2><p class="muted">One code, assigned name, live scan count. Try each function one time; paid keeps them open.</p>'
+  if(l&&l.plan==='founder')return '<div class="card"><h2>Founder access — free, all functions</h2><p class="muted">Seat #'+l.founder_seat+' of 100 · 3 codes · custom names · full analytics · every function open. <b>'+esc(l.founder&&l.founder.label||'')+'</b></p>'
+    +'<p class="muted"><b>Paid: $9.99/mo</b> — 10 codes, all access. Extra codes $2.50/mo each.</p>'
+    +'<button disabled>Paid plans coming soon</button></div>';
+  return '<div class="card"><h2>Founder access — free, all functions, 3 codes</h2><p class="muted">First 100 seats only. <b data-founder-counter>—/100 left</b> · <span data-founder-claimed></span>. Sign up now.</p>'
     +'<p class="muted"><b>Paid: $9.99/mo</b> — 10 codes, custom names, full analytics, all access. Extra codes $2.50/mo each.</p>'
     +'<button disabled>Paid plans coming soon</button></div>';
 }
-function isPaid(){return !!(ME&&ME.limits&&ME.limits.plan==='paid')}
+function isPaid(){return !!(ME&&ME.limits&&(ME.limits.plan==='paid'||ME.limits.plan==='founder'))}
+function loadFounderCounter(){rpc('qr_founder_status',{}).then(function(s){document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label});document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed'})}).catch(function(){})}
 function showAuth(mode){
   el('who').textContent='';
   var signup=mode!=='in';
   app.innerHTML='<div class="hero"><h2>Your QR code. Change where it goes, any time.</h2>'
-    +'<p>By Omega UI. Forever free: one code, assigned name, live scan count, each function one time. Paid $9.99/mo: 10 codes, all access.</p>'
-    +'<div class="spec"><div><b>FREE</b><span>Forever · one code</span></div><div><b>1×</b><span>Each function, one time</span></div><div><b>$9.99/mo</b><span>Paid · 10 codes</span></div><div><b>NO APP</b><span>Needed to scan</span></div></div>'
+    +'<p>By Omega UI. Founder access: free, all functions, 3 codes — first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.</p>'
+    +'<div class="spec"><div><b>FREE</b><span>Founder · 3 codes</span></div><div><b data-founder-counter>—/100 left</b><span>Founder seats</span></div><div><b>$9.99/mo</b><span>Paid · 10 codes</span></div><div><b>NO APP</b><span>Needed to scan</span></div></div>'
     +'<p class="muted" style="margin-top:12px"><a href="/tools">See every tool</a> · <a href="/r/brad1">Try the live scan demo</a> · <a href="/help">How it works</a></p></div>'
     +'<div class="tabs"><button id="tab-up" class="'+(signup?'on':'')+'">Create free account</button><button id="tab-in" class="'+(!signup?'on':'')+'">Sign in</button></div>'
-    +'<div class="card"><h2>'+(signup?'Create your free account':'Welcome back')+'</h2>'
+    +'<div class="card"><h2>'+(signup?'Claim your founder seat':'Welcome back')+'</h2>'
     +(signup?'<label>Your name</label><input id="a_name" autocomplete="name" placeholder="Your name">':'')
     +'<label>Email</label><input id="a_email" type="email" autocomplete="email" placeholder="you@example.com">'
     +'<label>Password</label><input id="a_pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" placeholder="At least 8 characters">'
-    +'<button class="main wide" id="a_go">'+(signup?'Create free account':'Sign in')+'</button>'
+    +'<button class="main wide" id="a_go">'+(signup?'Claim founder seat':'Sign in')+'</button>'
     +'<p class="muted">No card to start. Your first code is created for you — print it once, it never changes. Nobody else sees your dashboard.</p></div>'+offerHtml(null);
+  loadFounderCounter();
   el('tab-up').onclick=function(){showAuth('up')};
   el('tab-in').onclick=function(){showAuth('in')};
   el('a_go').onclick=async function(){
     try{
       var r=await rpc('qr_auth',{p_email:el('a_email').value,p_password:el('a_pass').value,p_name:signup?el('a_name').value:null,p_signup:signup});
-      TOK=r.token;store('qrtok',TOK);ME=r;toast(signup?'Account created — welcome':'Signed in');showList();
+      if(r.waitlisted){toast(r.message,true);return showAuth('in')}
+      TOK=r.token;store('qrtok',TOK);ME=r;toast(signup?'Founder seat claimed — welcome':'Signed in');showList();
     }catch(e){toast(e.message,true)}
   };
 }
@@ -183,7 +189,7 @@ function renderEdit(){
   if(S.tab==='edit'){
     h+='<div class="card"><label>Name (only you see this)</label><input id="c_name" value="'+esc(c.name)+'" placeholder="My code, Counter code…">';
     if(isNew&&isPaid())h+='<label>Your custom slug — qr.omegaui.com/r/your-slug</label><input id="c_slug" value="'+esc(c.slug||'')+'" placeholder="e.g. yourname1 (blank = assigned)">';
-    else if(isNew)h+='<p class="muted">Forever-free uses an assigned name. Custom names are paid.</p>';
+    else if(isNew)h+='<p class="muted">Custom names are included with founder access.</p>';
     else h+='<p class="muted">Your link: <b>'+esc(scanUrl(c.slug))+'</b> — this never changes.</p>';
     h+='<div class="check"><input type="checkbox" id="c_ask"'+(c.ask_name?' checked':'')+'><label for="c_ask">Ask each scanner their name first (lets you give a person their own destination)</label></div>';
     if(!isNew)h+='<div class="check"><input type="checkbox" id="c_onboard"'+(c.onboarding_enabled===false?'':' checked')+'><label for="c_onboard">Yes/no setup for new scanners (tour, messages choice, their own free code — a person destination you set always goes first)</label></div>';
@@ -200,7 +206,7 @@ function renderEdit(){
 
   if(S.tab==='circles'&&!isNew){
     h+='<div class="card"><h2>Circles</h2><p class="muted">A circle is a named group of people who scanned this code, with its own destination and sequence. Order: a person\'s own destination first, then yes/no setup for new scanners, then their circle, then the everyone steps. Each member keeps their own place in the circle sequence. One circle per person on this code — assigning moves them.</p>'
-      +'<p class="muted">Forever-free: creating/editing a circle is one function, one time. Assigning people stays open. Paid: all access.</p>'
+      +'<p class="muted">Founder access: circles included, all functions open.</p>'
       +'<button class="main wide" id="newcircle">+ New circle</button></div>';
     if(!S.circles.length)h+='<div class="card"><p class="muted">No circles yet. Everyone follows the Destination &amp; steps sequence.</p></div>';
     S.circles.forEach(function(ci,cix){
@@ -235,7 +241,7 @@ function renderEdit(){
     var d=S.stats,t=d.totals;
     if(!isPaid()){
       h+='<div class="stats"><div class="stat"><b>'+t.scans+'</b>live scans</div></div>';
-      h+='<div class="card"><h3>Forever-free analytics</h3><p class="muted">Live scan count included. Scans by day, latest scans, device and place are paid — $9.99/mo, 10 codes, all access.</p></div>';
+      h+='<div class="card"><h3>Analytics</h3><p class="muted">Full analytics are included with founder access.</p></div>';
     }else{
     h+='<div class="stats"><div class="stat"><b>'+t.scans+'</b>scans</div><div class="stat"><b>'+t.people+'</b>people</div><div class="stat"><b>'+t.today+'</b>last 24 hrs</div></div>';
     h+='<div class="card"><h3>Scans by day</h3>';
@@ -376,4 +382,12 @@ app.addEventListener('click',async function(e){
 });
 TOK=store('qrtok')||null;
 if(TOK)showList();else showAuth('up');
-</script></body></html>
+</script><script>
+fetch('/api/config').then(function(r){return r.json()}).then(function(c){
+  return fetch(c.supabaseUrl+'/rest/v1/rpc/qr_founder_status',{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+c.publishableKey,'Content-Type':'application/json'},body:'{}'});
+}).then(function(r){return r.json()}).then(function(s){
+  document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label;});
+  document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed';});
+}).catch(function(){});
+</script>
+</body></html>
