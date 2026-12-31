@@ -12,7 +12,7 @@
 <h2>TyRQ system — every tool, one place</h2>
 <div class="toolgrid">
 <a class="tool" href="/dashboard"><b>Dashboard <span class="st live">Live</span></b><p>Your code, destination, steps, people and scan count. Sign in or create a free account.</p></a>
-<a class="tool" href="/r/brad1"><b>Live scan demo <span class="st live">Live</span></b><p>Scan path in action: first scan joins with name + contact choice, then continues to the destination.</p></a>
+<a class="tool" href="/r/brad1"><b>Live scan demo <span class="st live">Live</span></b><p>Scan path in action: first scan joins with name + contact choice, yes/no setup, then the destination.</p></a>
 <a class="tool" href="/tools"><b>Send inbox + alerts <span class="st live">Live</span></b><p>Message scanners back through their QR inbox. Owner is alerted on a first new-person scan.</p></a>
 <div class="tool"><b>Glasses QR router <span class="st prog">In progress</span></b><p>Ray-Ban Meta companion: scan a code on cue, hear where it goes. Hardware testing, not downloadable yet.</p></div>
 <div class="tool"><b>Paid plans <span class="st soon">Coming soon</span></b><p>$9.99/mo — 10 codes, custom names, full analytics, all access. Extra codes $2.50/mo each.</p></div>
@@ -142,6 +142,7 @@ function renderEdit(){
     else if(isNew)h+='<p class="muted">Forever-free uses an assigned name. Custom names are paid.</p>';
     else h+='<p class="muted">Your link: <b>'+esc(scanUrl(c.slug))+'</b> — this never changes.</p>';
     h+='<div class="check"><input type="checkbox" id="c_ask"'+(c.ask_name?' checked':'')+'><label for="c_ask">Ask each scanner their name first (lets you give a person their own destination)</label></div>';
+    if(!isNew)h+='<div class="check"><input type="checkbox" id="c_onboard"'+(c.onboarding_enabled===false?'':' checked')+'><label for="c_onboard">Yes/no setup for new scanners (tour, messages choice, their own free code — a person destination you set always goes first)</label></div>';
     h+='<div class="check"><input type="checkbox" id="c_paused"'+(c.paused?' checked':'')+'><label for="c_paused">Paused (scans show “paused for now”)</label></div></div>';
     S.steps.forEach(function(s,i){
       var opts='';for(var k in KINDS)if(k!=='file'||s.kind==='file')opts+='<option value="'+k+'"'+(s.kind===k?' selected':'')+'>'+KINDS[k]+'</option>';
@@ -175,8 +176,11 @@ function renderEdit(){
     S.people.forEach(function(p,pi){
       var contact=p.contact_email?('Email: '+esc(p.contact_email)):p.contact_phone?('Text: '+esc(p.contact_phone)):'No contact yet';
       var consent=p.consent_at?('Opted in '+esc(when(p.consent_at))+' · '+esc(p.consent_channel||'')+' · '+esc(p.consent_source||'')):'No opt-in recorded yet';
+      var ob=p.onboarding,obHtml='';
+      if(ob){var ans=Object.keys(ob.answers||{}).filter(function(k){return k!=='legacy'}).map(function(k){return k.replace(/_/g,' ')+': '+(ob.answers[k]?'yes':'no')}).join(' · ');
+        obHtml='<div class="muted">Setup: <b>'+esc(ob.status.replace(/_/g,' '))+'</b>'+(ans?' · '+esc(ans):'')+(ob.own_code_slug?' · own code <a href="/r/'+esc(ob.own_code_slug)+'">/r/'+esc(ob.own_code_slug)+'</a>':'')+'</div>'}
       h+='<div class="person"><b>'+esc(p.name||'No name')+'</b><div class="muted">'+p.scans+' scans · '+esc(p.device||'')+' · last '+esc(when(p.last_seen))+'</div>'
-        +'<div class="muted">'+contact+'<br>'+consent+'</div>'
+        +'<div class="muted">'+contact+'<br>'+consent+'</div>'+obHtml
         +(p.consent_wording?'<div class="muted">Wording: '+esc(p.consent_wording)+'</div>':'')
         +'<div class="row" style="margin-top:8px">'
         +(p.contact_email?'<a href="mailto:'+esc(p.contact_email)+'"><button type="button">Email them</button></a>':'')
@@ -222,7 +226,8 @@ async function save(){
 }
 app.addEventListener('input',function(e){var t=e.target,i=t.getAttribute('data-i'),f=t.getAttribute('data-f');
   if(i!==null&&f&&f!=='kind')S.steps[+i][f]=t.value});
-app.addEventListener('change',function(e){var t=e.target,i=t.getAttribute('data-i');
+app.addEventListener('change',async function(e){var t=e.target,i=t.getAttribute('data-i');
+  if(t.id==='c_onboard'){try{await rpc('qr_dash_onboarding_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.onboarding_enabled=t.checked;toast(t.checked?'Yes/no setup on for new scanners':'Yes/no setup off — new scanners go straight to destination')}catch(err){toast(err.message,true)}return}
   if(i!==null&&t.getAttribute('data-f')==='kind'){readEdit();S.steps[+i].kind=t.value;renderEdit()}});
 app.addEventListener('click',async function(e){
   var t=e.target.closest('button');if(!t)return;

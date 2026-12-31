@@ -132,6 +132,9 @@ body.scan main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:col
 .radio{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--panel2);padding:11px 12px;margin-top:8px;cursor:pointer;font:14px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
 .radio input{width:auto;accent-color:var(--mag)}
 .msg{border-left:2px solid var(--line2);padding:8px 0 8px 12px;margin:0 0 12px}
+.yesno{display:flex;gap:10px;margin-top:18px}.yesno form{flex:1}.scan .yesno .btn{margin-top:0}
+.yesno .btn.no{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
+.scan .qrwrap{text-align:center;margin:16px 0}.scan .qrwrap canvas{background:#fff;padding:8px}
 .msg.owner{border-left-color:var(--mag)}
 .msg .small{margin:2px 0 0}
 
