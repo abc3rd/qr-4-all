@@ -104,9 +104,9 @@
 </nav></header>
 <main>
 <section class="hero"><p class="tag">Help</p><h1>How TyRQ works.</h1></section>
-<div class="card"><h2>Scanning</h2><p>No app needed — any phone camera or browser opens a TyRQ code. On the first scan you enter your name and choose email or text contact, read the opt-in wording, and press <b>Open — confirm &amp; opt in</b>. Use the same exact name every time; your name is your access and keeps your place.</p><p>New scanners then get a short yes/no setup, one question at a time: how the code can change destination, how each scan moves to the next step, whether they want messages, and whether they want their own forever-free code. Saying no skips setup and goes to the destination. Leaving mid-setup is fine — scan again and you pick up where you left off. A destination the owner set for you personally always goes first.</p></div>
+<div class="card"><h2>Scanning</h2><p>No app needed — any phone camera or browser opens a TyRQ code. On the first scan you enter your name and choose email or text contact, read the opt-in wording, and press <b>Open — confirm &amp; opt in</b>. Use the same exact name every time; your name is your access and keeps your place.</p><p>New scanners then get a short yes/no setup, one question at a time: how the code can change destination, how each scan moves to the next step, whether they want messages, and whether they want their own founder code (free, all functions, 3 codes, <b data-founder-counter>—/100 left</b>). Saying no skips setup and goes to the destination. Leaving mid-setup is fine — scan again and you pick up where you left off. A destination the owner set for you personally always goes first.</p></div>
 <div class="card"><h2>Messages (Send)</h2><p>After joining, your messages live in your QR inbox — open it from the code link with <span style="font-family:var(--mono)">?inbox=1</span>, or add the code to your Home Screen. Push notifications are in progress, so open the inbox to check.</p><p><a class="btn" href="/r/brad1?inbox=1">Open the demo inbox</a></p></div>
-<div class="card"><h2>Owning a code</h2><p>Create a free account and your first code is made for you: one code, assigned name, live scan count, each function one time, forever free. Set the destination and steps in the <a href="/dashboard">dashboard</a>, download the black-and-white QR, and print it once — change where it goes any time and the same printed code follows.</p><p>Give a named person their own destination, message them through Send, and pause the code to stop every printed copy at once.</p></div>
+<div class="card"><h2>Owning a code</h2><p>Create a founder account — free, all functions, 3 codes, first 100 seats only (<b data-founder-counter>—/100 left</b>) — and your first code is made for you. Set the destination and steps in the <a href="/dashboard">dashboard</a>, download the black-and-white QR, and print it once — change where it goes any time and the same printed code follows.</p><p>Give a named person their own destination, message them through Send, and pause the code to stop every printed copy at once.</p></div>
 <div class="card"><h2>Paid</h2><p>Paid is $9.99/mo: 10 codes, custom names, full analytics, all access. Extra codes are $2.50/mo each. Paid plans are coming soon — checkout is not open yet, and nothing is charged today.</p></div>
 <div class="card"><h2>Glasses</h2><p>The Ray-Ban Meta glasses QR router is in progress: scan a code on cue and hear where it goes before opening. Scanning a TyRQ code never needs the glasses app.</p></div>
 </main>
@@ -122,4 +122,12 @@
 </div>
 <div class="legal"><span>TyRQ Dynamic QR by Omega UI</span><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div>
 </div></footer>
+<script>
+fetch('/api/config').then(function(r){return r.json()}).then(function(c){
+  return fetch(c.supabaseUrl+'/rest/v1/rpc/qr_founder_status',{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+c.publishableKey,'Content-Type':'application/json'},body:'{}'});
+}).then(function(r){return r.json()}).then(function(s){
+  document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label;});
+  document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed';});
+}).catch(function(){});
+</script>
 </body></html>

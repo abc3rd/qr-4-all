@@ -32,7 +32,7 @@ function page(title, inner) {
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="TyRQ by Omega UI">
 <meta property="og:title" content="TyRQ Dynamic QR by Omega UI">
-<meta property="og:description" content="Scan to continue — no app needed. Forever free one code at qr.omegaui.com/dashboard.">
+<meta property="og:description" content="Scan to continue — no app needed. Founder access free, 3 codes, first 100 seats at qr.omegaui.com/dashboard.">
 <meta property="og:image" content="https://qr.omegaui.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
