@@ -1,4 +1,4 @@
-// TyRQ brand assets (favicon / apple-touch / OG share image).
+// MyQR brand assets (favicon / apple-touch / OG share image).
 // Binary PNG/ICO are stored base64 and served by api/asset.js via vercel.json
 // rewrites (/favicon.ico, /apple-touch-icon.png, /og-image.png, ...).
 // QR payload in every asset: https://qr.omegaui.com/dashboard

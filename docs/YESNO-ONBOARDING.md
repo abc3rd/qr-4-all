@@ -1,6 +1,6 @@
 > Superseded 2026-12-31 by founder seats — see docs/FOUNDER-SEATS.md.
 
-# TyRQ default yes/no onboarding (2026-12-31)
+# MyQR default yes/no onboarding (2026-12-31)
 
 Brad direction: each new person who scans has an account/sequence of their
 own; a default sequence dictated by yes/no onboarding into how the whole

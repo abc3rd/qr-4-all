@@ -1,6 +1,6 @@
 > Superseded 2026-12-31 by founder seats — see docs/FOUNDER-SEATS.md.
 
-# TyRQ circles (2026-12-31)
+# MyQR circles (2026-12-31)
 
 Stacked on yes/no onboarding PR #11. Apply migration
 `20261231090000_qr_circles.sql` AFTER `20261231080000_qr_yesno_onboarding.sql`.

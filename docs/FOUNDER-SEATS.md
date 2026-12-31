@@ -1,4 +1,4 @@
-# TyRQ founder seats (Brad, 2026-12-31)
+# MyQR founder seats (Brad, 2026-12-31)
 
 - **Founder access: free, all functions/features, 3 QR codes.**
 - **First 100 founder accounts/sandboxes only.** Counter everywhere shows

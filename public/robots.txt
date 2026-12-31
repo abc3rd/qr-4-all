@@ -1,4 +1,4 @@
-# TyRQ by Omega UI — qr.omegaui.com
+# MyQR by Omega UI — qr.omegaui.com
 User-agent: *
 Allow: /
 Disallow: /admin

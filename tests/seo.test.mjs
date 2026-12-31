@@ -1,4 +1,4 @@
-// TyRQ SEO / favicon / share-card assertions. Run: node tests/seo.test.mjs
+// MyQR SEO / favicon / share-card assertions. Run: node tests/seo.test.mjs
 import { readFileSync, existsSync } from 'fs';
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
@@ -16,7 +16,7 @@ const PAGES = {
 const canonicals = new Set();
 for (const [file, url] of Object.entries(PAGES)) {
   const s = read(file);
-  ok(/<title>TyRQ[^<]*<\/title>/.test(s), file + ' title');
+  ok(/<title>MyQR[^<]*<\/title>/.test(s), file + ' title');
   ok(/<meta name="description" content="[^"]{50,}">/.test(s), file + ' meta description');
   ok(s.includes(`<link rel="canonical" href="${url}">`), file + ' canonical ' + url);
   canonicals.add(url);
@@ -51,7 +51,7 @@ ok(admin.includes('noindex') && admin.includes('/favicon.svg') && !admin.include
 const lib = read('api/_lib.js');
 ok(lib.includes('noindex,nofollow') && lib.includes('/favicon.ico') && lib.includes('/apple-touch-icon.png'), 'scan favicon+noindex');
 ok(lib.includes('og:image" content="https://qr.omegaui.com/og-image.png"'), 'scan generic og:image');
-ok(lib.includes('og:title" content="TyRQ Dynamic QR by Omega UI"'), 'scan generic og:title (no person data)');
+ok(lib.includes('og:title" content="MyQR Dynamic QR by Omega UI"'), 'scan generic og:title (no person data)');
 ok(!lib.includes('G-17CN4FQZ9M'), 'scan page has no GA');
 
 // Assets: real PNG/ICO bytes with expected dimensions
@@ -85,7 +85,7 @@ ok(robots.includes('Sitemap: https://qr.omegaui.com/sitemap.xml') && robots.incl
 const sitemap = read('public/sitemap.xml');
 for (const u of Object.values(PAGES)) ok(sitemap.includes(`<loc>${u}</loc>`), 'sitemap ' + u);
 const manifest = JSON.parse(read('public/site.webmanifest'));
-ok(manifest.name.includes('TyRQ') && manifest.icons.length === 2, 'webmanifest name+icons');
+ok(manifest.name.includes('MyQR') && manifest.icons.length === 2, 'webmanifest name+icons');
 
 // Link check: every internal href/src in public pages resolves to a file or a rewrite
 const vercel = JSON.parse(read('vercel.json'));

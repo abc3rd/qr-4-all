@@ -1,4 +1,4 @@
-# TyRQ first-scan opt-in / Send inbox
+# MyQR first-scan opt-in / Send inbox
 
 Already working, verified (after migration + deploy):
 - First scan of an ask-name code: universal name screen, same exact name

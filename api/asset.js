@@ -1,4 +1,4 @@
-// Serves TyRQ brand assets at clean URLs (see vercel.json rewrites).
+// Serves MyQR brand assets at clean URLs (see vercel.json rewrites).
 const ASSETS = require('./assets');
 module.exports = (req, res) => {
   const name = String((req.query && req.query.name) || '');

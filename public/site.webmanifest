@@ -1,6 +1,6 @@
 {
-  "name": "TyRQ Dynamic QR by Omega UI",
-  "short_name": "TyRQ",
+  "name": "MyQR Dynamic QR by Omega UI",
+  "short_name": "MyQR",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
