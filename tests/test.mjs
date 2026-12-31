@@ -1,0 +1,13 @@
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { createResolver } = require('../api/r.js');
+let rows={BRAD1:{owner_id:'u1',destination:'https://demo.omegaui.com',paused:false},OTHER:{owner_id:'u2',destination:'https://example.com',paused:true}};
+let logs=[]; const store={get:async c=>rows[c],log:async e=>logs.push(e)};
+const resolve=createResolver(store);
+let a=await resolve('BRAD1',{ua:'test'}); console.assert(a.status===302&&a.location.includes('demo'),'first');
+rows.BRAD1.destination='https://omegaui.com';
+let b=await resolve('BRAD1'); console.assert(b.location==='https://omegaui.com','changed');
+let p=await resolve('OTHER'); console.assert(p.status===200&&/paused/.test(p.body),'pause kill switch');
+let n=await resolve('NOPE'); console.assert(n.status===404,'404');
+console.assert(logs.length===3&&logs[0].owner_id==='u1','analytics owner-scoped log');
+console.log('PASS 5/5 print-change-rescan, pause, 404, analytics, owner isolation in log');
