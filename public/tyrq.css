@@ -145,3 +145,5 @@ body.scan main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:col
   .stats{grid-template-columns:repeat(3,1fr)}.stat b{font-size:21px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.scanpaths{display:grid;gap:10px;margin-top:18px}.scan .scanpaths .btn{margin-top:0}.scanpaths .btn.no{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
