@@ -158,3 +158,39 @@ console.assert(obMig.includes('p_onboarding_key text default null'),'old scan ca
 const dash2=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
 console.assert(dash2.includes('c_onboard')&&dash2.includes('Setup: <b>'),'dashboard toggle + people setup view');
 console.log('PASS onboarding migration guards + dashboard view (static)');
+
+// Circles: resolution order paused > person > onboarding > circle > everyone.
+function resolveScan({paused,personDest,onboardingPending,circleSteps,memberNext,everyoneSteps,everyoneNext,atEnd}){
+  if(paused)return{where:'paused'};
+  if(personDest)return{where:'person',url:personDest};
+  if(onboardingPending)return{where:'onboarding'};
+  if(circleSteps&&circleSteps.length){
+    let pos=memberNext; if(pos>circleSteps.length)pos=atEnd==='restart'?1:circleSteps.length;
+    return{where:'circle',pos,step:circleSteps[pos-1],next:pos+1};
+  }
+  let pos=everyoneNext; if(pos>everyoneSteps.length)pos=1;
+  return{where:'everyone',pos,step:everyoneSteps[pos-1],next:pos+1};
+}
+const circleSteps=[{title:'Crew 1'},{title:'Crew 2'}],everyoneSteps=[{title:'Thanks'}];
+let m1=resolveScan({circleSteps,memberNext:1,everyoneSteps,everyoneNext:1,atEnd:'restart'});
+let m2=resolveScan({circleSteps,memberNext:2,everyoneSteps,everyoneNext:1,atEnd:'restart'});
+console.assert(m1.where==='circle'&&m1.step.title==='Crew 1'&&m2.step.title==='Crew 2','two members own places in circle sequence');
+let out=resolveScan({circleSteps:null,everyoneSteps,everyoneNext:1});
+console.assert(out.where==='everyone'&&out.step.title==='Thanks','outsider gets everyone step');
+let exc=resolveScan({personDest:'https://example.com/angie',circleSteps,memberNext:1,everyoneSteps,everyoneNext:1});
+console.assert(exc.where==='person','person exception beats circle');
+console.assert(resolveScan({paused:true,personDest:'x',circleSteps,memberNext:1,everyoneSteps,everyoneNext:1}).where==='paused','pause wins');
+console.assert(resolveScan({onboardingPending:true,circleSteps,memberNext:1,everyoneSteps,everyoneNext:1}).where==='onboarding','onboarding before circle');
+console.assert(resolveScan({circleSteps,memberNext:3,everyoneSteps,everyoneNext:1,atEnd:'restart'}).pos===1,'circle restart at end');
+console.log('PASS circles resolution order simulation');
+
+const cMig=readFileSync(new URL('../supabase/migrations/20261231090000_qr_circles.sql',import.meta.url),'utf8');
+for(const t of ['qr_circles','qr_circle_steps','qr_circle_members','qr_dash_circles','qr_dash_circle_save','qr_dash_circle_delete','qr_dash_circle_assign'])
+  console.assert(cMig.includes(t),'circles object '+t);
+console.assert(cMig.indexOf('if p.destination_url is not null then')<cMig.indexOf('select * into cm from public.qr_circle_members'),'person destination before circle in SQL');
+console.assert(cMig.indexOf("ob.status in ('pending','in_progress')")<cMig.indexOf('select * into cm from public.qr_circle_members'),'onboarding before circle in SQL');
+console.assert(cMig.includes("qr_check_function(u.sandbox_id, 'circles')")&&cMig.includes("qr_record_function(u.sandbox_id, 'circles')"),'free circles function once');
+console.assert(cMig.includes('person_id uuid primary key'),'one circle per person per code');
+const dash3=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(dash3.includes('data-tab="circles"')&&dash3.includes('qr_dash_circle_assign')&&dash3.includes('data-pcircle'),'dashboard Circles tab + people assign');
+console.log('PASS circles migration guards + dashboard view (static)');

@@ -197,7 +197,8 @@ async function openCode(id,tab){
   try{
     var d=await rpc('qr_dash_get',{p_token:TOK,p_id:id});
     if(!d){toast('That code no longer exists',true);return showList()}
-    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],tab:tab||'code'};
+    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],circles:[],tab:tab||'code'};
+    try{S.circles=await rpc('qr_dash_circles',{p_token:TOK,p_code:id})||[]}catch(e2){S.circles=[]}
     renderEdit();
   }catch(e){toast(e.message,true);showList()}
 }
@@ -214,12 +215,55 @@ function stepFields(s,i){
   if(s.kind==='file')f+='<p class="muted">File step: '+esc(s.file_name||'file')+'</p>';
   return f;
 }
+
+function circleStepFields(st,cix,si){
+  var f='';
+  function inp(label,field,type,ph){return '<label>'+label+'</label><input type="'+(type||'text')+'" data-ci="'+cix+'" data-si="'+si+'" data-cf="'+field+'" value="'+esc(st[field]||'')+'" placeholder="'+esc(ph||'')+'">'}
+  function area(label,field,ph){return '<label>'+label+'</label><textarea data-ci="'+cix+'" data-si="'+si+'" data-cf="'+field+'" placeholder="'+esc(ph||'')+'">'+esc(st[field]||'')+'</textarea>'}
+  if(st.kind==='link')f+=inp('Destination web address','url','url','https://');
+  if(st.kind==='message')f+=inp('Headline','title')+area('Message','body')+inp('Button link (optional)','url','url','https://');
+  if(st.kind==='email')f+=inp('Email address','url','email','name@example.com')+inp('Subject (optional)','title')+area('Message already typed in (optional)','body');
+  if(st.kind==='sms')f+=inp('Phone number to text','phone','tel','+12395551234')+area('Message already typed in','body');
+  if(st.kind==='call')f+=inp('Phone number to call','phone','tel','+12395551234');
+  if(st.kind==='file')f+='<p class="muted">File step</p>';
+  return f;
+}
+function personCircle(pid){
+  var found=null;(S.circles||[]).forEach(function(ci){ci.members.forEach(function(m){if(m.person_id===pid)found=ci})});
+  return found;
+}
+function circleAssignHtml(p,pi){
+  if(!S.circles||!S.circles.length)return '<p class="muted">Circle: none yet — create one in the Circles tab.</p>';
+  var cur=personCircle(p.id);
+  return '<label>Circle</label><select data-pcircle="'+pi+'"><option value="">No circle (everyone steps)</option>'
+    +S.circles.map(function(ci){return '<option value="'+ci.id+'"'+(cur&&cur.id===ci.id?' selected':'')+'>'+esc(ci.name)+'</option>'}).join('')
+    +'</select>';
+}
+function readCircles(){
+  (S.circles||[]).forEach(function(ci,cix){
+    var n=app.querySelector('[data-cname="'+cix+'"]');if(n)ci.name=n.value;
+    var ae=app.querySelector('[data-catend="'+cix+'"]');if(ae)ci.at_end=ae.value;
+  });
+}
+async function saveCircle(cix){
+  readCircles();var ci=S.circles[cix];
+  if(!ci.name.trim())return toast('Give the circle a name first',true);
+  for(var i=0;i<ci.steps.length;i++){var st=ci.steps[i];
+    if(st.kind==='link'){if(st.url&&!/^https?:\/\//i.test(st.url))st.url='https://'+st.url;
+      if(!/^https?:\/\//i.test(st.url||''))return toast('Circle step '+(i+1)+' needs a destination web address',true)}}
+  try{
+    await rpc('qr_dash_circle_save',{p_token:TOK,p:{id:ci.id||null,code_id:S.code.id,name:ci.name,at_end:ci.at_end,
+      steps:ci.steps.map(function(st,si){return{position:si+1,kind:st.kind,title:st.title||null,body:st.body||null,url:st.url||null,phone:st.phone||null,file_id:st.file_id||null}})}});
+    toast('Circle saved — members follow it on their next scan');openCode(S.code.id,'circles');
+  }catch(e){toast(e.message,true)}
+}
 function renderEdit(){
   var c=S.code,isNew=!c.id,h='';
   h+='<div class="row" style="justify-content:space-between"><button id="back">‹ All codes</button><b>'+esc(c.name||'New code')+'</b>'+(c.paused?'<span class="pill off">Paused</span>':'<span></span>')+'</div>';
   h+='<div class="tabs" style="margin-top:10px">'
     +'<button data-tab="code" class="'+(S.tab==='code'?'on':'')+'"'+(isNew?' disabled':'')+'>QR code</button>'
     +'<button data-tab="edit" class="'+(S.tab==='edit'?'on':'')+'">Destination & steps</button>'
+    +'<button data-tab="circles" class="'+(S.tab==='circles'?'on':'')+'"'+(isNew?' disabled':'')+'>Circles</button>'
     +'<button data-tab="scans" class="'+(S.tab==='scans'?'on':'')+'"'+(isNew?' disabled':'')+'>Scans & people</button></div>';
   if(S.tab==='code'&&!isNew){
     var u=scanUrl(c.slug);
@@ -245,6 +289,40 @@ function renderEdit(){
     h+='<button id="addstep" class="wide">+ Add step</button>';
     h+='<button class="main wide" id="save">'+(isNew?'Create my QR code':'Save — destination updates instantly')+'</button>';
     if(!isNew)h+='<div class="card" style="margin-top:12px"><h3>Delete</h3><p class="muted">Printed copies will stop working.</p><button class="danger" id="del">Delete this code</button></div>';
+  }
+
+  if(S.tab==='circles'&&!isNew){
+    h+='<div class="card"><h2>Circles</h2><p class="muted">A circle is a named group of people who scanned this code, with its own destination and sequence. Order: a person\'s own destination first, then yes/no setup for new scanners, then their circle, then the everyone steps. Each member keeps their own place in the circle sequence. One circle per person on this code — assigning moves them.</p>'
+      +'<p class="muted">Forever-free: creating/editing a circle is one function, one time. Assigning people stays open. Paid: all access.</p>'
+      +'<button class="main wide" id="newcircle">+ New circle</button></div>';
+    if(!S.circles.length)h+='<div class="card"><p class="muted">No circles yet. Everyone follows the Destination &amp; steps sequence.</p></div>';
+    S.circles.forEach(function(ci,cix){
+      h+='<div class="card"><label>Circle name</label><input data-cname="'+cix+'" value="'+esc(ci.name)+'" placeholder="Family, Crew, VIP…">'
+        +'<label>After the last circle step</label><select data-catend="'+cix+'"><option value="restart"'+(ci.at_end==='restart'?' selected':'')+'>Start over at step 1</option><option value="stay"'+(ci.at_end==='stay'?' selected':'')+'>Stay on the last step</option></select>';
+      ci.steps.forEach(function(st,si){
+        var opts='';for(var k in KINDS)if(k!=='file'||st.kind==='file')opts+='<option value="'+k+'"'+(st.kind===k?' selected':'')+'>'+KINDS[k]+'</option>';
+        h+='<div class="card"><div class="row"><b>Circle step '+(si+1)+'</b><select data-ci="'+cix+'" data-si="'+si+'" data-cf="kind" class="grow">'+opts+'</select>'
+          +(ci.steps.length>1?'<button class="danger" data-cdelstep="'+cix+':'+si+'">Remove</button>':'')+'</div>'
+          +circleStepFields(st,cix,si)+'</div>';
+      });
+      h+='<button class="wide" data-caddstep="'+cix+'">+ Add circle step</button>'
+        +'<button class="main wide" data-csave="'+cix+'">Save circle</button>'
+        +'<h3>Members ('+ci.members.length+')</h3>';
+      if(!ci.members.length)h+='<p class="muted">Nobody in this circle yet — add people below, or from Scans &amp; people.</p>';
+      ci.members.forEach(function(m){
+        h+='<div class="row" style="justify-content:space-between"><span><b>'+esc(m.name||'No name')+'</b> <span class="muted">next: step '+m.next_step+'</span></span>'
+          +'<button class="danger" data-cremove="'+m.person_id+'">Remove</button></div>';
+      });
+      var inCircle={};S.circles.forEach(function(x){x.members.forEach(function(m){inCircle[m.person_id]=x.name})});
+      var avail=S.people.filter(function(pp){return !ci.members.some(function(m){return m.person_id===pp.id})});
+      if(avail.length){
+        h+='<label>Add a person who scanned</label><select data-caddperson="'+cix+'">'
+          +avail.map(function(pp){return '<option value="'+pp.id+'">'+esc(pp.name||'No name')+(inCircle[pp.id]?' (in '+esc(inCircle[pp.id])+' — moves)':'')+'</option>'}).join('')
+          +'</select><button data-cadd="'+cix+'" style="margin-top:8px">Add to circle</button>';
+      } else if(!S.people.length)h+='<p class="muted">People appear here after their first scan.</p>';
+      if(ci.id)h+='<div style="margin-top:12px"><button class="danger" data-cdelete="'+cix+'">Delete circle</button></div>';
+      h+='</div>';
+    });
   }
   if(S.tab==='scans'&&S.stats){
     var d=S.stats,t=d.totals;
@@ -285,7 +363,8 @@ function renderEdit(){
         +'<p class="muted">Inbox opens from their QR/Home Screen link. Push notifications are in progress.</p>'
         +'<label>Their own destination (blank = normal steps)</label><input data-pdest="'+pi+'" type="url" value="'+esc(p.destination_url||'')+'" placeholder="https://">'
         +'<label>Title they see</label><input data-ptitle="'+pi+'" value="'+esc(p.destination_title||'')+'" placeholder="For you">'
-        +'<button data-psave="'+pi+'" style="margin-top:8px">Save their destination</button></div>';
+        +'<button data-psave="'+pi+'" style="margin-top:8px">Save their destination</button>'
+        +circleAssignHtml(p,pi)+'</div>';
     });
     h+='</div>';
   }
@@ -318,10 +397,20 @@ async function save(){
   }catch(e){toast(e.message,true)}
 }
 app.addEventListener('input',function(e){var t=e.target,i=t.getAttribute('data-i'),f=t.getAttribute('data-f');
-  if(i!==null&&f&&f!=='kind')S.steps[+i][f]=t.value});
+  if(i!==null&&f&&f!=='kind')S.steps[+i][f]=t.value;
+  var ci=t.getAttribute('data-ci'),cf=t.getAttribute('data-cf');
+  if(ci!==null&&cf&&cf!=='kind')S.circles[+ci].steps[+t.getAttribute('data-si')][cf]=t.value});
 app.addEventListener('change',async function(e){var t=e.target,i=t.getAttribute('data-i');
   if(t.id==='c_onboard'){try{await rpc('qr_dash_onboarding_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.onboarding_enabled=t.checked;toast(t.checked?'Yes/no setup on for new scanners':'Yes/no setup off — new scanners go straight to destination')}catch(err){toast(err.message,true)}return}
-  if(i!==null&&t.getAttribute('data-f')==='kind'){readEdit();S.steps[+i].kind=t.value;renderEdit()}});
+  if(i!==null&&t.getAttribute('data-f')==='kind'){readEdit();S.steps[+i].kind=t.value;renderEdit()}
+  var cci=t.getAttribute('data-ci');
+  if(cci!==null&&t.getAttribute('data-cf')==='kind'){readCircles();S.circles[+cci].steps[+t.getAttribute('data-si')].kind=t.value;renderEdit()}
+  if(t.getAttribute('data-pcircle')!==null){
+    var pp=S.people[+t.getAttribute('data-pcircle')];
+    try{await rpc('qr_dash_circle_assign',{p_token:TOK,p_person:pp.id,p_circle:t.value||null});
+      toast(t.value?((pp.name||'They')+' added to the circle'):((pp.name||'They')+' removed from circles'));openCode(S.code.id,'scans')}
+    catch(err){toast(err.message,true)}
+  }});
 app.addEventListener('click',async function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=function(n){return t.getAttribute(n)};
@@ -330,6 +419,31 @@ app.addEventListener('click',async function(e){
   if(t.id==='addstep'){readEdit();S.steps.push({kind:'link',title:'',url:''});return renderEdit()}
   if(a('data-delstep')!==null){readEdit();S.steps.splice(+a('data-delstep'),1);return renderEdit()}
   if(t.id==='save')return save();
+  if(t.id==='newcircle'){readCircles();S.circles.push({id:null,name:'',at_end:'restart',steps:[{kind:'link',title:'',url:''}],members:[]});return renderEdit()}
+  if(a('data-caddstep')!==null){readCircles();S.circles[+a('data-caddstep')].steps.push({kind:'link',title:'',url:''});return renderEdit()}
+  if(a('data-cdelstep')!==null){readCircles();var dp=a('data-cdelstep').split(':');S.circles[+dp[0]].steps.splice(+dp[1],1);return renderEdit()}
+  if(a('data-csave')!==null)return saveCircle(+a('data-csave'));
+  if(a('data-cdelete')!==null){
+    var dci=S.circles[+a('data-cdelete')];
+    if(!confirm('Delete circle "'+dci.name+'"? Members go back to the everyone steps.'))return;
+    try{await rpc('qr_dash_circle_delete',{p_token:TOK,p_id:dci.id});toast('Circle deleted');openCode(S.code.id,'circles')}
+    catch(err){toast(err.message,true)}
+    return;
+  }
+  if(a('data-cadd')!==null){
+    var acix=+a('data-cadd'),asel=app.querySelector('[data-caddperson="'+acix+'"]');
+    if(!asel)return;
+    try{await rpc('qr_dash_circle_assign',{p_token:TOK,p_person:asel.value,p_circle:S.circles[acix].id});
+      toast('Added to '+S.circles[acix].name);openCode(S.code.id,'circles')}
+    catch(err){toast(err.message,true)}
+    return;
+  }
+  if(a('data-cremove')!==null){
+    try{await rpc('qr_dash_circle_assign',{p_token:TOK,p_person:a('data-cremove'),p_circle:null});
+      toast('Removed from circle');openCode(S.code.id,'circles')}
+    catch(err){toast(err.message,true)}
+    return;
+  }
   if(t.id==='copy'){try{await navigator.clipboard.writeText(el('link').value);toast('Link copied')}catch(err){el('link').select();toast('Press copy on your keyboard')}return}
   if(t.id==='png'){var l=document.createElement('a');l.download='tyrq-'+S.code.slug+'.png';l.href=el('qr').toDataURL('image/png');l.click();toast('QR downloaded — black and white, print-ready');return}
   if(t.id==='del'){if(!confirm('Delete this code for good? Printed copies will stop working.'))return;
