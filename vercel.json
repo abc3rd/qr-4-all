@@ -1,9 +1,11 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/", "destination": "/dashboard", "permanent": false },
+    { "source": "/signup", "destination": "/dashboard", "permanent": false },
+    { "source": "/login", "destination": "/dashboard", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/", "destination": "/dashboard" },
-    { "source": "/signup", "destination": "/dashboard" },
-    { "source": "/login", "destination": "/dashboard" },
     { "source": "/r/:code", "destination": "/api/r?code=:code" },
     { "source": "/s/:slug", "destination": "/api/scan?slug=:slug" },
     { "source": "/f/:id", "destination": "/api/file?id=:id" }
