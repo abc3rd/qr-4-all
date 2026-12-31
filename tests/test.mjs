@@ -262,3 +262,25 @@ const dash5=readFileSync(new URL('../public/dashboard.html',import.meta.url),'ut
 console.assert(dash5.includes('Sequence 1-10 — fill in the blank')&&dash5.includes('qr_dash_sequence10_save')&&dash5.includes('data-slotup'),'dashboard sequence10 fill-blank + reorder');
 console.assert(html.tools.includes('Result first')&&html.tools.includes('Sequence 1-10'),'tools result-first labels');
 console.log('PASS result-first anonymous Purpose, bonus claim, sequence 1-10 (static)');
+
+// Owner assignment + step confirmation (static; live after migration).
+const oaMig=readFileSync(new URL('../supabase/migrations/20261231130000_qr_owner_assignment.sql',import.meta.url),'utf8');
+for(const t of ['assignment_status','qr_dash_assign','qr_assignment_status','qr_step_events','qr_step_event','require_step_confirm','delivered_at','scanned_at','viewed_at','confirmed_at','Account setup complete','progress_pct','step_events'])
+  console.assert(oaMig.includes(t),'owner assignment object '+t);
+console.assert(oaMig.includes("assignment_status = 'complete'"),'Angie grandfathered complete');
+console.assert(oaMig.includes('require_step_confirm then pos'),'position advances only on confirm when toggle on');
+const dash6=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(dash6.includes('qr_dash_assign')&&dash6.includes('data-aassign'),'dashboard assign Purpose/Circle/Sequence');
+console.assert(dash6.includes('Step confirmation')&&dash6.includes('c_stepconfirm'),'step confirmation analytics + toggle');
+console.assert(dash6.includes('Email/text sending is not built yet'),'honest alert delivery label');
+const scan6=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
+console.assert(scan6.includes('pollAssign')&&scan6.includes('Account setup complete'),'scanner waiting/complete');
+console.assert(scan6.includes('Confirm — I accessed it')&&scan6.includes('step_event=viewed'),'viewed beacon + confirm button');
+console.assert(html.tools.includes('Owner assignment + step confirmation'),'tools label');
+console.log('PASS owner assignment, waiting/complete, step confirmation (static)');
+
+for(const t of ['account_user_id','qr_return_status','qr_password_reset_request','qr_password_reset','qr_change_password','90 days'])
+  console.assert(oaMig.includes(t),'account persistence '+t);
+console.assert(dash6.includes('a_forgot')&&dash6.includes('qr_password_reset'),'dashboard forgot/reset');
+console.assert(scan6.includes('Welcome back')&&scan6.includes('signin=1'),'return scan recognition + sign-in path');
+console.log('PASS standard account persistence, return recognition, reset (static)');
