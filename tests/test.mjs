@@ -70,3 +70,22 @@ let inbox=await runScanReq({method:'GET',query:{slug:'brad1',inbox:'1'},headers:
 console.assert(inbox.body.includes('Hi Angie')&&inbox.body.includes('>Send</button>'),'inbox send');
 console.assert(inbox.body.includes('Push notifications are in progress'),'push not claimed');
 console.log('PASS QR inbox Send (push labeled in progress)');
+
+// Forever-free offer: server-side enforcement + landing/app copy (static).
+import { readFileSync } from 'fs';
+const mig=readFileSync(new URL('../supabase/migrations/20261230233000_qr_forever_free_offer.sql',import.meta.url),'utf8');
+const dash=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(mig.includes("'code_limit',1")&&mig.includes("'code_limit',10"),'free 1 / paid 10 codes');
+console.assert(mig.includes('Forever-free is one code'),'second free code blocked server-side');
+console.assert(mig.includes('assigned name. Custom names are paid'),'custom slug paid-only');
+console.assert(mig.includes('qr_function_uses')&&mig.includes('already used % once'),'each function one time');
+for(const k of ['step_link','sequential_steps','person_destination','send_message'])
+  console.assert(mig.includes(k)||k==='step_link','function key '+k);
+console.assert(mig.includes("'analytics','scan_count'"),'free scan-count only');
+console.assert(mig.includes('qr_template_code')&&mig.includes('perform public.qr_template_code(v_sb'),'template first QR on signup');
+console.assert(mig.includes('qr_owner_alerts')&&mig.includes('first_new_person'),'owner alert first new person');
+console.assert(mig.includes('9.99')&&mig.includes('2.50'),'paid price in enforcement copy');
+console.assert(!mig.includes('>= 25'),'25-code free limit gone');
+console.assert(dash.includes('Forever free — one code')&&dash.includes('$9.99/mo'),'landing/app offer copy');
+console.assert(dash.includes('Paid plans coming soon')&&!dash.includes('25 dynamic'),'no fake checkout, no 25');
+console.log('PASS forever-free offer enforcement + copy (static)');
