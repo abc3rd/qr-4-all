@@ -72,12 +72,10 @@ module.exports = async (req, res) => {
     if (out.status === 'empty') return send(res, 200, page(out.code, `<p class="tag">${esc(out.code)}</p><h1>Nothing here yet</h1><p>This code doesn't have any steps yet.</p>`));
     if (out.status === 'need_name') {
       return send(res, 200, page(out.code, `<p class="tag">${esc(out.code)}</p><h1>What should I call you?</h1>
-<p>This keeps your place, so every scan picks up where you left off.</p>
+<p>No key needed. Your name is your access, and it keeps your place so every scan picks up where you left off.</p>
 <form method="post" action="/s/${esc(slug)}">
 <label for="n">Your name</label><input id="n" name="name" maxlength="40" required autocomplete="given-name" autofocus>
-<label for="t">Last 4 digits of your phone</label><input id="t" name="tag" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required>
-<button class="btn" type="submit">Start</button></form>
-<p class="small">The 4 digits only tell you apart from someone with the same name.</p>`));
+<button class="btn" type="submit">Open</button></form>`));
     }
 
     const s = out.step || {};
