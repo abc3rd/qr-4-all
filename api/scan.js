@@ -89,6 +89,21 @@ module.exports = async (req, res) => {
     if (s.kind === 'link' && okUrl(s.url)) return go(s.url);
     if (s.kind === 'file' && s.file_id) return go(`/f/${s.file_id}`);
 
+    if (s.kind === 'email') {
+      const addr = String(s.url || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addr)) {
+        return send(res, 200, page(out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>Email not set up</h1><p>This code's email step needs a valid address.</p>`));
+      }
+      const qs = [];
+      if (s.title) qs.push('subject=' + encodeURIComponent(s.title));
+      if (s.body) qs.push('body=' + encodeURIComponent(s.body));
+      const uri = 'mailto:' + addr + (qs.length ? '?' + qs.join('&') : '');
+      return send(res, 200, page(out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || 'Send an email')}</h1>
+<p>Your email app should open with the message ready to send to ${esc(addr)}.</p>
+<a class="btn" id="go" href="${esc(uri)}">Open my email app</a>
+<script>setTimeout(function(){location.href=document.getElementById('go').href},400)</script>`));
+    }
+
     if (s.kind === 'sms' || s.kind === 'call') {
       const phone = String(s.phone || '').replace(/[^+0-9]/g, '');
       const uri = s.kind === 'sms' ? `sms:${phone}?&body=${encodeURIComponent(s.body || '')}` : `tel:${phone}`;

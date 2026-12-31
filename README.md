@@ -7,7 +7,7 @@ Live at https://qr.omegaui.com
 
 ## What it does
 
-- **One code, many steps.** A step is a message, a web link, a file, a text to a number, or a call.
+- **One code, many steps.** A step is a message, a web link, a file, a text to a number, a call, or an email to any address the code owner sets.
 - **Per-person progress.** The first scan asks for a name and the last 4 digits of a phone number. Each later scan serves that person's next step, even on a new phone.
 - **Take-turns mode.** Every scan gets the next step, whoever scans.
 - **Scan log.** Time, person, step, device, browser and city/region/country for every scan.

@@ -15,7 +15,7 @@ main{max-width:520px;margin:0 auto;padding:14px}
 .card{background:#18181d;border:1px solid #2c2c34;border-radius:16px;padding:16px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 10px}
 label{display:block;font-size:13px;color:#c3c3c3;margin:10px 0 4px}
-input[type=text],input[type=url],input[type=tel],input[type=password],textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid #3a3a44;background:#0d0d10;color:#fff;font:inherit}
+input[type=text],input[type=url],input[type=tel],input[type=email],input[type=password],textarea,select{width:100%;padding:11px;border-radius:10px;border:1px solid #3a3a44;background:#0d0d10;color:#fff;font:inherit}
 textarea{min-height:64px;resize:vertical}
 button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #3a3a44;background:#22222a;color:#fff;padding:10px 14px}
 button.main{background:#ea00ea;border-color:#ea00ea;font-weight:700}
@@ -63,7 +63,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <script>
 var SB='https://yszmfqpeszilkmzwigoq.supabase.co',PK='sb_publishable_CuqXyIj_hA65q1pmdm-REA_hiRb_Uhm';
 var KEY=null,S=null,app=document.getElementById('app'),homeBtn=document.getElementById('home');
-var KINDS={message:'Message or instruction',link:'Web link',file:'File',sms:'Text a number',call:'Call a number'};
+var KINDS={message:'Message or instruction',link:'Web link',file:'File',sms:'Text a number',call:'Call a number',email:'Email an address'};
 var TABS=[['code','Code'],['steps','Steps'],['scans','Scans'],['settings','Settings']];
 var SUBS=[['days','Days'],['steps','Steps'],['devices','Devices'],['places','Places'],['people','People'],['latest','Latest']];
 
@@ -107,7 +107,7 @@ async function showList(){
   Array.prototype.forEach.call(app.querySelectorAll('.codeitem'),function(n){n.onclick=function(){openCode(n.getAttribute('data-id'))}});
 }
 
-var QK=[['link','Link'],['message','Message'],['file','File'],['sms','Text'],['call','Call']];
+var QK=[['link','Link'],['message','Message'],['file','File'],['sms','Text'],['call','Call'],['email','Email']];
 function renderQuick(){
   var s=S.steps[0],h='<h2>Make a code</h2><div class="chips" style="margin-top:0">';
   QK.forEach(function(x){h+='<button data-qk="'+x[0]+'"'+(s.kind===x[0]?' class="on"':'')+'>'+x[1]+'</button>'});
@@ -116,7 +116,7 @@ function renderQuick(){
 async function quickMake(){
   var s=S.steps[0];if(s.kind==='link'&&s.url&&!isUrl(s.url))s.url='https://'+s.url;
   var bad=checkSteps();if(bad)return toast(bad,true);
-  var name=s.title||s.file_name||s.phone||String(s.url||'').replace(new RegExp('^https?://','i'),'').split('/')[0]||'My code';
+  var name=(s.kind==='email'?s.url:s.title)||s.file_name||s.phone||String(s.url||'').replace(new RegExp('^https?://','i'),'').split('/')[0]||'My code';
   try{var r=await rpc('qr_admin_save',{p:{id:null,name:name,mode:'personal',ask_name:false,at_end:'stay',paused:false,steps:[{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}]}});
     toast('Your code is ready');openCode(r.id)}
   catch(e){toast(e.message,true)}
@@ -141,6 +141,7 @@ function stepFields(s,i){
   if(s.kind==='file')f+='<label>File (up to 4 MB)</label><input type="file" data-i="'+i+'" data-file="1"><p class="muted">'+(s.file_id?'Loaded: '+esc(s.file_name||'file'):'No file loaded yet')+'</p>';
   if(s.kind==='sms')f+=inp('Phone number to text','phone','tel','+12395551234')+area('Message already typed in for them','body','');
   if(s.kind==='call')f+=inp('Phone number to call','phone','tel','+12395551234');
+  if(s.kind==='email')f+=inp('Email address','url','email','name@example.com')+inp('Subject (optional)','title','text','Hello')+area('Message already typed in for them (optional)','body','');
   return f;
 }
 
@@ -252,6 +253,7 @@ function checkSteps(){
     if(s.kind==='message'&&s.url&&!isUrl(s.url))bad=n+': the button link must start with https://';
     if(s.kind==='file'&&!s.file_id)bad=n+' needs a file loaded';
     if((s.kind==='sms'||s.kind==='call')&&(s.phone||'').replace(/[^0-9]/g,'').length<7)bad=n+' needs a full phone number';
+    if(s.kind==='email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test((s.url||'').trim()))bad=n+' needs a valid email address';
     if(bad){if(!S.list){S.tab='steps';S.idx=i;showTab()}return bad}
   }
   return null;
