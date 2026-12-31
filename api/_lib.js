@@ -22,8 +22,24 @@ function esc(s) {
 function page(title, inner) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,nofollow">
 <title>${esc(title)} · TyRQ by Omega UI</title>
+<meta name="description" content="A TyRQ dynamic QR code by Omega UI. Scan to continue — no app needed.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
+<meta name="theme-color" content="#07080a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TyRQ by Omega UI">
+<meta property="og:title" content="TyRQ Dynamic QR by Omega UI">
+<meta property="og:description" content="Scan to continue — no app needed. Forever free one code at qr.omegaui.com/dashboard.">
+<meta property="og:image" content="https://qr.omegaui.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="TyRQ Dynamic QR by Omega UI">
+<meta name="twitter:description" content="Scan to continue — no app needed.">
+<meta name="twitter:image" content="https://qr.omegaui.com/og-image.png">
 <link rel="stylesheet" href="/tyrq.css">
 </head><body class="scan">
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">TyRQ <span>Dynamic QR</span><small>by Omega UI</small></span></a>

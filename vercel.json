@@ -1,11 +1,57 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/", "destination": "/dashboard" },
-    { "source": "/signup", "destination": "/dashboard" },
-    { "source": "/login", "destination": "/dashboard" },
-    { "source": "/r/:code", "destination": "/api/r?code=:code" },
-    { "source": "/s/:slug", "destination": "/api/scan?slug=:slug" },
-    { "source": "/f/:id", "destination": "/api/file?id=:id" }
+    {
+      "source": "/favicon.ico",
+      "destination": "/api/asset?name=favicon.ico"
+    },
+    {
+      "source": "/favicon-16.png",
+      "destination": "/api/asset?name=favicon-16.png"
+    },
+    {
+      "source": "/favicon-32.png",
+      "destination": "/api/asset?name=favicon-32.png"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/api/asset?name=apple-touch-icon.png"
+    },
+    {
+      "source": "/icon-192.png",
+      "destination": "/api/asset?name=icon-192.png"
+    },
+    {
+      "source": "/icon-512.png",
+      "destination": "/api/asset?name=icon-512.png"
+    },
+    {
+      "source": "/og-image.png",
+      "destination": "/api/asset?name=og-image.png"
+    },
+    {
+      "source": "/",
+      "destination": "/dashboard"
+    },
+    {
+      "source": "/signup",
+      "destination": "/dashboard"
+    },
+    {
+      "source": "/login",
+      "destination": "/dashboard"
+    },
+    {
+      "source": "/r/:code",
+      "destination": "/api/r?code=:code"
+    },
+    {
+      "source": "/s/:slug",
+      "destination": "/api/scan?slug=:slug"
+    },
+    {
+      "source": "/f/:id",
+      "destination": "/api/file?id=:id"
+    }
   ]
 }
