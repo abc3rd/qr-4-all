@@ -1,0 +1,10 @@
+# TyRQ by Omega UI — qr.omegaui.com
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /r/
+Disallow: /s/
+Disallow: /f/
+
+Sitemap: https://qr.omegaui.com/sitemap.xml
