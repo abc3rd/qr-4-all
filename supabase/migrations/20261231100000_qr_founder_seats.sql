@@ -225,7 +225,7 @@ begin
     'totals', case when v_paid then jsonb_build_object(
       'scans',(select count(*) from public.qr_scans where code_id=c.id),
       'people',(select count(*) from public.qr_people where code_id=c.id),
-      'today',(select count(*) from public.qr_scans where code_id=c.id and at > now() - interval '24 hours')))
+      'today',(select count(*) from public.qr_scans where code_id=c.id and at > now() - interval '24 hours'))
       else jsonb_build_object(
       'scans',(select count(*) from public.qr_scans where code_id=c.id)) end,
     'by_day', case when v_paid then coalesce((select jsonb_agg(jsonb_build_object('day',d,'scans',n) order by d)
@@ -287,8 +287,8 @@ begin
       'question','Create my free account',
       'yes_label','Create my free account','no_label','Not now')
     else jsonb_build_object('key',p_key)
-  end
-$$;
+  end;
+end $$;
 
 -- After real qr_auth signup/sign-in, link this scanner to their account and
 -- report their own template code. Device must match the joined person.
@@ -318,7 +318,6 @@ begin
   return jsonb_build_object('ok',true,'own_code_slug',v_slug,
     'own_code_url','https://qr.omegaui.com/r/' || v_slug,
     'email',u.email,'name',u.display_name,'limits',public.qr_plan_limits(u.sandbox_id));
-  end;
 end $$;
 
 grant execute on function public.qr_founder_status() to anon, authenticated;
