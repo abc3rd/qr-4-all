@@ -164,7 +164,19 @@ function renderEdit(){
     h+='</div><div class="card"><h2>People</h2><p class="muted">Give one person their own destination: only they land there, everyone else follows the steps. They appear here after their first scan (name asked).</p>';
     if(!S.people.length)h+='<p class="muted">Nobody has scanned yet.</p>';
     S.people.forEach(function(p,pi){
+      var contact=p.contact_email?('Email: '+esc(p.contact_email)):p.contact_phone?('Text: '+esc(p.contact_phone)):'No contact yet';
+      var consent=p.consent_at?('Opted in '+esc(when(p.consent_at))+' · '+esc(p.consent_channel||'')+' · '+esc(p.consent_source||'')):'No opt-in recorded yet';
       h+='<div class="person"><b>'+esc(p.name||'No name')+'</b><div class="muted">'+p.scans+' scans · '+esc(p.device||'')+' · last '+esc(when(p.last_seen))+'</div>'
+        +'<div class="muted">'+contact+'<br>'+consent+'</div>'
+        +(p.consent_wording?'<div class="muted">Wording: '+esc(p.consent_wording)+'</div>':'')
+        +'<div class="row" style="margin-top:8px">'
+        +(p.contact_email?'<a href="mailto:'+esc(p.contact_email)+'"><button type="button">Email them</button></a>':'')
+        +(p.contact_phone?'<a href="sms:'+esc(p.contact_phone)+'"><button type="button">Text them</button></a>':'')
+        +'</div>'
+        +(p.messages&&p.messages.length?'<div class="muted" style="margin-top:8px">'+p.messages.map(function(m){return '<div><b>'+(m.direction==='owner_to_person'?'You':esc(p.name||'Them'))+':</b> '+esc(m.body)+' <span>'+esc(when(m.at))+'</span></div>'}).join('')+'</div>':'')
+        +'<label>Send to their QR inbox</label><input data-pmsg="'+pi+'" maxlength="1000" placeholder="Message they see in Send">'
+        +'<button data-psend="'+pi+'" style="margin-top:8px">Send</button>'
+        +'<p class="muted">Inbox opens from their QR/Home Screen link. Push notifications are in progress.</p>'
         +'<label>Their own destination (blank = normal steps)</label><input data-pdest="'+pi+'" type="url" value="'+esc(p.destination_url||'')+'" placeholder="https://">'
         +'<label>Title they see</label><input data-ptitle="'+pi+'" value="'+esc(p.destination_title||'')+'" placeholder="For you">'
         +'<button data-psave="'+pi+'" style="margin-top:8px">Save their destination</button></div>';
@@ -215,6 +227,15 @@ app.addEventListener('click',async function(e){
   if(t.id==='png'){var l=document.createElement('a');l.download='tyrq-'+S.code.slug+'.png';l.href=el('qr').toDataURL('image/png');l.click();toast('QR downloaded — black and white, print-ready');return}
   if(t.id==='del'){if(!confirm('Delete this code for good? Printed copies will stop working.'))return;
     try{await rpc('qr_dash_delete',{p_token:TOK,p_id:S.code.id});toast('Deleted');showList()}catch(err){toast(err.message,true)}return}
+  if(a('data-psend')!==null){
+    var spi=+a('data-psend'),swho=S.people[spi];
+    var sbody=app.querySelector('[data-pmsg="'+spi+'"]').value.trim();
+    if(!sbody)return toast('Type a message first',true);
+    try{await rpc('qr_dash_send_message',{p_token:TOK,p_person:swho.id,p_body:sbody});
+      toast('Sent to '+(swho.name||'their')+' QR inbox');openCode(S.code.id,'scans')}
+    catch(err){toast(err.message,true)}
+    return;
+  }
   if(a('data-psave')!==null){
     var pi=+a('data-psave'),who=S.people[pi];
     var url=app.querySelector('[data-pdest="'+pi+'"]').value.trim();
