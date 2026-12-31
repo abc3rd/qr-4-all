@@ -1,5 +1,8 @@
-const SB = 'https://yszmfqpeszilkmzwigoq.supabase.co';
-const KEY = 'sb_publishable_CuqXyIj_hA65q1pmdm-REA_hiRb_Uhm';
+// Env-driven so the database can switch without a code change.
+// SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY are set in Vercel; the
+// publishable key is public by design (RPC-only access).
+const SB = process.env.SUPABASE_URL || '';
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY || '';
 
 async function rpc(fn, args) {
   const r = await fetch(`${SB}/rest/v1/rpc/${fn}`, {

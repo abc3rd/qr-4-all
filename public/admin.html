@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 <main id="app"></main>
 <div id="toast"></div>
 <script>
-var SB='https://yszmfqpeszilkmzwigoq.supabase.co',PK='sb_publishable_CuqXyIj_hA65q1pmdm-REA_hiRb_Uhm';
+var SB='',PK='',CFG=fetch('/api/config').then(function(r){return r.json()}).then(function(c){SB=c.supabaseUrl;PK=c.publishableKey});
 var KEY=null,S=null,app=document.getElementById('app'),homeBtn=document.getElementById('home');
 var KINDS={message:'Message or instruction',link:'Web link',file:'File',sms:'Text a number',call:'Call a number',email:'Email an address'};
 var TABS=[['code','Code'],['steps','Steps'],['scans','Scans'],['settings','Settings']];
@@ -75,7 +75,7 @@ function isUrl(u){return new RegExp('^https?://','i').test(u||'')}
 function el(id){return document.getElementById(id)}
 
 async function rpc(fn,args){
-  args=args||{};args.p_key=KEY;
+  await CFG;args=args||{};args.p_key=KEY;
   var r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:PK,Authorization:'Bearer '+PK,'Content-Type':'application/json'},body:JSON.stringify(args)});
   var t=await r.text(),j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){var e=new Error(j&&j.message?j.message:'Request failed ('+r.status+')');e.denied=j&&j.code==='42501';throw e}
@@ -196,6 +196,7 @@ function renderEdit(){
   h+='</div>';
 
   h+='<div class="panel" data-p="settings"><div class="card"><label>Name (only you see this)</label><input type="text" id="c_name" value="'+esc(c.name)+'" placeholder="Shirt code, Scavenger hunt…">';
+  if(isNew)h+='<label>Custom slug (optional, e.g. yourname1)</label><input type="text" id="c_slug" placeholder="leave blank for a random slug">';
   h+='<label>How scans work</label><select id="c_mode"><option value="personal"'+(c.mode==='personal'?' selected':'')+'>Each person at their own pace</option><option value="rotate"'+(c.mode==='rotate'?' selected':'')+'>Take turns: every scan gets the next step</option></select>';
   h+='<label>After the last step</label><select id="c_end"><option value="stay"'+(c.at_end==='stay'?' selected':'')+'>Stay on the last step</option><option value="restart"'+(c.at_end==='restart'?' selected':'')+'>Start over at step 1</option></select>';
   h+='<div class="check"><input type="checkbox" id="c_ask"'+(c.ask_name?' checked':'')+'><label for="c_ask">Ask for a name on the first scan</label></div>';
@@ -265,7 +266,7 @@ async function save(){
   if(!S.steps.length){S.tab='steps';showTab();return toast('Add at least one step',true)}
   var bad=checkSteps();if(bad)return toast(bad,true);
   var c=S.code,wasNew=!c.id;
-  try{var r=await rpc('qr_admin_save',{p:{id:c.id,name:c.name,mode:c.mode,ask_name:c.ask_name,at_end:c.at_end,paused:c.paused,steps:S.steps.map(function(s){return{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}})}});
+  try{var r=await rpc('qr_admin_save_v2',{p:{id:c.id,slug:(el('c_slug')?el('c_slug').value.trim():''),name:c.name,mode:c.mode,ask_name:c.ask_name,at_end:c.at_end,paused:c.paused,steps:S.steps.map(function(s){return{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}})}});
     toast('Saved');if(wasNew)S.tab='code';await openCode(r.id,true)}
   catch(e){toast(e.message,true)}
 }
