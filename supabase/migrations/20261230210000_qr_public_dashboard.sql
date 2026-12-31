@@ -30,7 +30,7 @@ alter table public.qr_sessions enable row level security;
 -- No policies: direct table access closed. RPCs only.
 
 create or replace function public.qr_new_session(p_user uuid) returns text
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare v_tok text := replace(gen_random_uuid()::text,'-','') || replace(gen_random_uuid()::text,'-','');
 begin
   insert into public.qr_sessions(token_hash, user_id)
@@ -40,7 +40,7 @@ end $$;
 
 -- Signup (p_signup true) or sign-in. Immediate session, no email gate.
 create or replace function public.qr_auth(p_email text, p_password text, p_name text default null, p_signup boolean default false)
-returns jsonb language plpgsql security definer set search_path = public as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare v_email text := lower(btrim(coalesce(p_email,''))); u public.qr_users; v_sb uuid;
 begin
   if v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Enter a valid email address'; end if;
@@ -74,7 +74,7 @@ begin
 end $$;
 
 create or replace function public.qr_session_user(p_token text) returns public.qr_users
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users;
 begin
   select usr.* into u from public.qr_sessions s join public.qr_users usr on usr.id = s.user_id
@@ -84,20 +84,20 @@ begin
 end $$;
 
 create or replace function public.qr_me(p_token text) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token);
 begin
   return jsonb_build_object('email', u.email, 'name', u.display_name, 'sandbox_id', u.sandbox_id);
 end $$;
 
 create or replace function public.qr_signout(p_token text) returns void
-language sql security definer set search_path = public as $$
+language sql security definer set search_path = public, extensions as $$
   delete from public.qr_sessions
    where token_hash = encode(digest(coalesce(p_token,''),'sha256'),'hex')
 $$;
 
 create or replace function public.qr_dash_list(p_token text) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token);
 begin
   return coalesce((select jsonb_agg(x order by x->>'created_at' desc) from (
@@ -111,7 +111,7 @@ begin
 end $$;
 
 create or replace function public.qr_dash_get(p_token text, p_id uuid) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token); c public.qr_codes;
 begin
   select * into c from public.qr_codes where id = p_id and sandbox_id = u.sandbox_id;
@@ -138,7 +138,7 @@ end $$;
 
 -- Create/update a code in the caller's sandbox only. Custom slug on create.
 create or replace function public.qr_dash_save(p_token text, p jsonb) returns jsonb
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token);
   v_id uuid := nullif(p->>'id','')::uuid; v_slug text; e jsonb; n int;
 begin
@@ -186,7 +186,7 @@ begin
 end $$;
 
 create or replace function public.qr_dash_delete(p_token text, p_id uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token);
 begin
   delete from public.qr_codes where id=p_id and sandbox_id=u.sandbox_id;
@@ -195,7 +195,7 @@ end $$;
 
 -- Per-person destination (e.g. one named scanner lands on their own page).
 create or replace function public.qr_dash_person_destination(p_token text, p_person uuid, p_url text, p_title text default null)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, extensions as $$
 declare u public.qr_users := public.qr_session_user(p_token);
 begin
   if nullif(btrim(coalesce(p_url,'')),'') is not null and btrim(p_url) !~ '^https?://' then
