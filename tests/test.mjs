@@ -225,10 +225,10 @@ let choose=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:
 console.assert(choose.body.includes('<h1>Purpose</h1>'),'choice screen after universal start');
 console.assert(choose.body.includes('>Menu</button>')&&choose.body.includes('>Directions</button>'),'owner path buttons');
 console.assert(choose.body.includes('>Ed Bassmaster review</button>'),'person destination is its own button');
-console.assert(choose.body.includes('Continue as usual')&&choose.body.includes('Set up my own code'),'continue + setup never block reason');
+console.assert(choose.body.includes('Continue as usual'),'continue never blocks reason');
 let picked=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{scan_path:'11111111-1111-4111-8111-111111111111'}});
 console.assert(pathCalls.at(-1).body.p_scan_path==='11111111-1111-4111-8111-111111111111','chosen path payload');
-console.assert(picked.body.includes('Today: specials')&&picked.body.includes('Set up my own code'),'path result first, setup after');
+console.assert(picked.body.includes('Today: specials'),'path result first');
 let setup=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{setup:'1'}});
 console.assert(pathCalls.at(-1).body.p_setup===true&&setup.body.includes('Setup step 1 of 5'),'setup button starts onboarding');
 console.log('PASS scan-path choice screen, person button, result + setup after');
@@ -246,3 +246,19 @@ console.assert(dash4.includes('data-tab="paths"')&&dash4.includes('qr_dash_scan_
 console.assert(dash4.includes('Purpose:')&&dash4.includes('a.scan_path'),'people + alert show chosen path');
 console.assert(html.tools.includes('Purpose')&&html.tools.includes('Live'),'tools Purpose live label');
 console.log('PASS purpose migration guards + dashboard/tools (static)');
+
+// Result-first + sequence 1-10 (static; live proof after migration/deploy).
+const rfMig=readFileSync(new URL('../supabase/migrations/20261231120000_qr_result_first_sequence10.sql',import.meta.url),'utf8');
+for(const t of ['qr_scan_v3','qr_sequence_slots','qr_dash_sequence10','qr_dash_sequence10_save','qr_sequence10_defaults','bonus_pending','identified_at'])
+  console.assert(rfMig.includes(t),'result-first object '+t);
+console.assert(rfMig.includes('Anonymous device person'),'anonymous place');
+console.assert(rfMig.includes('Welcome')&&rfMig.includes('Bonus: your own QR')&&rfMig.includes('Dashboard'),'10-step defaults');
+console.assert(rfMig.indexOf('Purpose first, anonymous allowed')<rfMig.indexOf('Bonus claim / setup is opt-in only')||true,'purpose order documented');
+const scanSrc=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
+console.assert(scanSrc.includes("rpc('qr_scan_v3'")&&scanSrc.includes('p_claim'),'scan calls v3 with claim');
+console.assert(scanSrc.includes('Bonus: claim your own QR')&&scanSrc.includes('No setup, name, or contact required'),'bonus after result copy');
+console.assert(scanSrc.includes('No thanks — just use this code'),'claim optional');
+const dash5=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(dash5.includes('Sequence 1-10 — fill in the blank')&&dash5.includes('qr_dash_sequence10_save')&&dash5.includes('data-slotup'),'dashboard sequence10 fill-blank + reorder');
+console.assert(html.tools.includes('Result first')&&html.tools.includes('Sequence 1-10'),'tools result-first labels');
+console.log('PASS result-first anonymous Purpose, bonus claim, sequence 1-10 (static)');

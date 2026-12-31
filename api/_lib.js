@@ -32,14 +32,14 @@ function page(title, inner) {
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MyQR by Omega UI">
 <meta property="og:title" content="MyQR Dynamic QR by Omega UI">
-<meta property="og:description" content="Scan to continue — no app needed. Founder access free, 3 codes, first 100 seats at qr.omegaui.com/dashboard.">
-<meta property="og:image" content="https://qr.omegaui.com/og-image.png">
+<meta property="og:description" content="Scan to continue — no app needed. Founder access free, 3 codes, first 100 seats at myqr.omegaui.com/dashboard.">
+<meta property="og:image" content="https://myqr.omegaui.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MyQR Dynamic QR by Omega UI">
 <meta name="twitter:description" content="Scan to continue — no app needed.">
-<meta name="twitter:image" content="https://qr.omegaui.com/og-image.png">
+<meta name="twitter:image" content="https://myqr.omegaui.com/og-image.png">
 <link rel="stylesheet" href="/tyrq.css">
 </head><body class="scan">
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">MyQR <span>Dynamic QR</span><small>powered by TyRQ · Omega UI</small></span></a>

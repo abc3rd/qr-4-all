@@ -5,7 +5,7 @@
 <meta name="description" content="MyQR by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://qr.omegaui.com/dashboard">
+<link rel="canonical" href="https://myqr.omegaui.com/dashboard">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
@@ -15,18 +15,18 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MyQR by Omega UI">
 <meta property="og:locale" content="en_US">
-<meta property="og:url" content="https://qr.omegaui.com/dashboard">
+<meta property="og:url" content="https://myqr.omegaui.com/dashboard">
 <meta property="og:title" content="MyQR Dynamic QR — Founder Access, 3 Codes Free by Omega UI">
 <meta property="og:description" content="MyQR by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
-<meta property="og:image" content="https://qr.omegaui.com/og-image.png">
+<meta property="og:image" content="https://myqr.omegaui.com/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="MyQR Dynamic QR by Omega UI — scannable black-and-white QR code to qr.omegaui.com/dashboard">
+<meta property="og:image:alt" content="MyQR Dynamic QR by Omega UI — scannable black-and-white QR code to myqr.omegaui.com/dashboard">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="MyQR Dynamic QR — Founder Access, 3 Codes Free by Omega UI">
 <meta name="twitter:description" content="MyQR by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
-<meta name="twitter:image" content="https://qr.omegaui.com/og-image.png">
+<meta name="twitter:image" content="https://myqr.omegaui.com/og-image.png">
 <meta name="twitter:image:alt" content="MyQR Dynamic QR by Omega UI — scannable black-and-white QR code">
 <script type="application/ld+json">
 {
@@ -34,27 +34,27 @@
  "@graph": [
   {
    "@type": "Organization",
-   "@id": "https://qr.omegaui.com/#org",
+   "@id": "https://myqr.omegaui.com/#org",
    "name": "Omega UI",
    "url": "https://omegaui.com"
   },
   {
    "@type": "WebSite",
-   "@id": "https://qr.omegaui.com/#site",
+   "@id": "https://myqr.omegaui.com/#site",
    "name": "MyQR Dynamic QR by Omega UI",
-   "url": "https://qr.omegaui.com/",
+   "url": "https://myqr.omegaui.com/",
    "publisher": {
-    "@id": "https://qr.omegaui.com/#org"
+    "@id": "https://myqr.omegaui.com/#org"
    }
   },
   {
    "@type": "WebPage",
-   "@id": "https://qr.omegaui.com/dashboard#page",
-   "url": "https://qr.omegaui.com/dashboard",
+   "@id": "https://myqr.omegaui.com/dashboard#page",
+   "url": "https://myqr.omegaui.com/dashboard",
    "name": "MyQR Dynamic QR \u2014 Founder Access, 3 Codes Free by Omega UI",
    "description": "MyQR by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.",
    "isPartOf": {
-    "@id": "https://qr.omegaui.com/#site"
+    "@id": "https://myqr.omegaui.com/#site"
    },
    "inLanguage": "en"
   },
@@ -65,13 +65,13 @@
      "@type": "ListItem",
      "position": 1,
      "name": "MyQR",
-     "item": "https://qr.omegaui.com/"
+     "item": "https://myqr.omegaui.com/"
     },
     {
      "@type": "ListItem",
      "position": 2,
      "name": "Dashboard",
-     "item": "https://qr.omegaui.com/dashboard"
+     "item": "https://myqr.omegaui.com/dashboard"
     }
    ]
   }
@@ -79,14 +79,14 @@
 }
 </script>
 <!-- Google Analytics: same Omega UI property as omegaui.com (G-17CN4FQZ9M).
-     Internal guard: loads only on qr.omegaui.com, never on localhost/preview,
+     Internal guard: loads only on myqr.omegaui.com (qr.omegaui.com kept working), never on localhost/preview,
      and never when this browser opted out via ?internal=1 (stored flag).
      NOTE: also set the internal-traffic exclusion in GA Admin; this client
      guard does not replace it. Not loaded on scan (/r/) or admin pages. -->
 <script>
 (function(){try{
   if(location.search.indexOf('internal=1')>-1)localStorage.setItem('tyrq-internal','1');
-  if(location.hostname!=='qr.omegaui.com')return;
+  if(location.hostname!=='myqr.omegaui.com'&&location.hostname!=='qr.omegaui.com')return;
   if(localStorage.getItem('tyrq-internal')==='1')return;
 }catch(e){return}
   var s=document.createElement('script');s.async=true;
@@ -129,7 +129,7 @@ async function rpc(fn,args){
   if(!r.ok){var e=new Error(j&&j.message?j.message:'Request failed ('+r.status+')');e.denied=j&&j.code==='42501';throw e}
   return j;
 }
-function scanUrl(slug){return location.origin+'/r/'+slug}
+function scanUrl(slug){return 'https://myqr.omegaui.com/r/'+slug}
 function offerHtml(l){
   if(l&&l.plan==='paid')return '<div class="card"><h2>Paid — all access</h2><p class="muted">$9.99/mo · '+l.code_limit+' codes · custom names · full analytics · every function open. Extra codes $2.50/mo each.</p></div>';
   if(l&&l.plan==='founder')return '<div class="card"><h2>Founder access — free, all functions</h2><p class="muted">Seat #'+l.founder_seat+' of 100 · 3 codes · custom names · full analytics · every function open. <b>'+esc(l.founder&&l.founder.label||'')+'</b></p>'
@@ -186,14 +186,14 @@ async function showList(){
   if(!list.length)h+='<div class="card"><h2>No codes yet</h2><p class="muted">Press <b>+ New code</b> — your assigned name is created for you. Set where it goes, download the QR, print it once.</p></div>';
   list.forEach(function(c){
     h+='<div class="card codeitem" data-id="'+c.id+'"><div><b>'+esc(c.name)+'</b> '+(c.paused?'<span class="pill off">Paused</span>':'')
-      +'<div class="muted">qr.omegaui.com/r/'+esc(c.slug)+' · '+c.steps+' steps · '+c.people+' people · '+c.scans+' scans</div>'
+      +'<div class="muted">myqr.omegaui.com/r/'+esc(c.slug)+' · '+c.steps+' steps · '+c.people+' people · '+c.scans+' scans</div>'
       +(c.destination?'<div class="muted">→ '+esc(c.destination)+'</div>':'')
       +'</div><span class="pill">Open ›</span></div>';
   });
   app.innerHTML=h;
   if(el('alerts_read'))el('alerts_read').onclick=async function(){try{await rpc('qr_dash_alerts_read',{p_token:TOK})}catch(e){}showList()};
   if(el('new'))el('new').onclick=function(){
-    S={code:{id:null,name:'',slug:'',mode:'personal',ask_name:true,at_end:'stay',paused:false},steps:[{kind:'link',title:'',url:''}],stats:null,people:[],circles:[],paths:[],pathChoices:[],tab:'edit'};
+    S={code:{id:null,name:'',slug:'',mode:'personal',ask_name:true,at_end:'stay',paused:false},steps:[{kind:'link',title:'',url:''}],stats:null,people:[],circles:[],paths:[],pathChoices:[],slots:[],tab:'edit'};
     renderEdit();
   };
   Array.prototype.forEach.call(app.querySelectorAll('.codeitem'),function(n){n.onclick=function(){openCode(n.getAttribute('data-id'))}});
@@ -203,8 +203,9 @@ async function openCode(id,tab){
   try{
     var d=await rpc('qr_dash_get',{p_token:TOK,p_id:id});
     if(!d){toast('That code no longer exists',true);return showList()}
-    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],circles:[],paths:[],pathChoices:[],tab:tab||'code'};
+    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],circles:[],paths:[],pathChoices:[],slots:[],tab:tab||'code'};
     try{S.circles=await rpc('qr_dash_circles',{p_token:TOK,p_code:id})||[]}catch(e2){S.circles=[]}
+    try{var sq=await rpc('qr_dash_sequence10',{p_token:TOK,p_code:id});S.slots=sq.slots||[]}catch(e4){S.slots=[]}
     try{var sp=await rpc('qr_dash_scan_paths',{p_token:TOK,p_code:id});S.paths=sp.paths||[];S.pathChoices=sp.recent_choices||[]}catch(e3){S.paths=[];S.pathChoices=[]}
     renderEdit();
   }catch(e){toast(e.message,true);showList()}
@@ -313,6 +314,7 @@ function renderEdit(){
     +'<button data-tab="code" class="'+(S.tab==='code'?'on':'')+'"'+(isNew?' disabled':'')+'>QR code</button>'
     +'<button data-tab="edit" class="'+(S.tab==='edit'?'on':'')+'">Destination & steps</button>'
     +'<button data-tab="paths" class="'+(S.tab==='paths'?'on':'')+'"'+(isNew?' disabled':'')+'>Purpose</button>'
+    +'<button data-tab="sequence" class="'+(S.tab==='sequence'?'on':'')+'"'+(isNew?' disabled':'')+'>Sequence 1-10</button>'
     +'<button data-tab="circles" class="'+(S.tab==='circles'?'on':'')+'"'+(isNew?' disabled':'')+'>Circles</button>'
     +'<button data-tab="scans" class="'+(S.tab==='scans'?'on':'')+'"'+(isNew?' disabled':'')+'>Scans & people</button></div>';
   if(S.tab==='code'&&!isNew){
@@ -325,7 +327,7 @@ function renderEdit(){
   }
   if(S.tab==='edit'){
     h+='<div class="card"><label>Name (only you see this)</label><input id="c_name" value="'+esc(c.name)+'" placeholder="My code, Counter code…">';
-    if(isNew&&isPaid())h+='<label>Your custom slug — qr.omegaui.com/r/your-slug</label><input id="c_slug" value="'+esc(c.slug||'')+'" placeholder="e.g. yourname1 (blank = assigned)">';
+    if(isNew&&isPaid())h+='<label>Your custom slug — myqr.omegaui.com/r/your-slug</label><input id="c_slug" value="'+esc(c.slug||'')+'" placeholder="e.g. yourname1 (blank = assigned)">';
     else if(isNew)h+='<p class="muted">Custom names are included with founder access.</p>';
     else h+='<p class="muted">Your link: <b>'+esc(scanUrl(c.slug))+'</b> — this never changes.</p>';
     h+='<div class="check"><input type="checkbox" id="c_ask"'+(c.ask_name?' checked':'')+'><label for="c_ask">Ask each scanner their name first (lets you give a person their own destination)</label></div>';
@@ -376,7 +378,7 @@ function renderEdit(){
   }
 
   if(S.tab==='paths'&&!isNew){
-    h+='<div class="card"><h2>Purpose</h2><p class="muted">After the universal start (name + contact + opt-in), scanners press a <b>Purpose</b> button — Menu, Directions, Offer, Help, Contact — and go straight to that result. Their choice is recorded per person and per scan, and on your new-person alert. A person destination you set appears as their own button. Yes/no setup never blocks the reason they scanned. No enabled buttons = scans behave exactly as before.</p>'
+    h+='<div class="card"><h2>Purpose</h2><p class="muted">Scanners press a <b>Purpose</b> button first — no setup, name, or contact required — Menu, Directions, Offer, Help, Contact — and go straight to that result. Their choice is recorded anonymously per device and per scan; identity appears only after they claim the bonus QR or identify for Send. A person destination you set appears as their own button. Yes/no setup never blocks the reason they scanned. No enabled buttons = scans behave exactly as before.</p>'
       +'<p class="muted">Founder access: Purpose included, all functions open.</p>'
       +'<button class="main wide" id="newpath">+ New purpose</button>'
       +'<button class="wide" id="starterpaths">Add starter buttons (Menu · Directions · Offer · Help)</button></div>';
@@ -397,6 +399,22 @@ function renderEdit(){
       h+='<div class="card"><h3>Latest choices</h3>'+S.pathChoices.slice(0,20).map(function(ch){
         return '<p class="muted"><b>'+esc(ch.name||'Someone')+'</b> · '+esc(ch.label)+' · '+esc(when(ch.at))+'</p>'}).join('')+'</div>';
     }
+  }
+  if(S.tab==='sequence'&&!isNew){
+    h+='<div class="card"><h2>Sequence 1-10 — fill in the blank</h2><p class="muted">Default 10-step onboarding/teaching sequence is loaded below. Assign each step: destination, message, Purpose, circle, or off. Fill the blank, save, reorder with ↑ ↓. Scanners use it immediately with no setup; their phone keeps their place. Bonus own-QR claim appears after they use the sequence.</p>'
+      +'<p class="muted">Welcome · place saved · Purpose · bonus own QR · change destination · sequence · circles · Send · pause · dashboard.</p></div>';
+    var SLOT_KINDS={destination:'Destination (web link)',message:'Message page',purpose:'Purpose buttons',circle:'Circle',off:'Off (skip)'};
+    (S.slots||[]).forEach(function(x,ix){
+      var opts='';for(var k in SLOT_KINDS)opts+='<option value="'+k+'"'+(x.kind===k?' selected':'')+'>'+SLOT_KINDS[k]+'</option>';
+      h+='<div class="card"><div class="row"><b>Step '+(ix+1)+' of 10</b><select data-slot="'+ix+'" data-sf="kind" class="grow">'+opts+'</select>'
+        +'<button data-slotup="'+ix+'"'+(ix===0?' disabled':'')+'>↑</button><button data-slotdown="'+ix+'"'+(ix===9?' disabled':'')+'>↓</button></div>'
+        +'<label>Title</label><input data-slot="'+ix+'" data-sf="title" value="'+esc(x.title||'')+'" placeholder="Welcome">'
+        +'<label>Message / teaching text</label><textarea data-slot="'+ix+'" data-sf="body" placeholder="Fill in the blank…">'+esc(x.body||'')+'</textarea>'
+        +'<label>Destination / button link (blank if none)</label><input data-slot="'+ix+'" data-sf="value" value="'+esc(x.value||'')+'" placeholder="https://">'
+        +(x.kind==='circle'?('<label>Circle</label><select data-slot="'+ix+'" data-sf="circle_id"><option value="">Pick a circle</option>'+S.circles.map(function(ci){return '<option value="'+ci.id+'"'+(x.circle_id===ci.id?' selected':'')+'>'+esc(ci.name)+'</option>'}).join('')+'</select>'):'')
+        +'</div>';
+    });
+    h+='<button class="main wide" id="saveslots">Save sequence 1-10</button>';
   }
   if(S.tab==='scans'&&S.stats){
     var d=S.stats,t=d.totals;
@@ -495,6 +513,12 @@ app.addEventListener('click',async function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=function(n){return t.getAttribute(n)};
   if(t.id==='back')return showList();
+  function readSlots(){(S.slots||[]).forEach(function(x,ix){app.querySelectorAll('[data-slot="'+ix+'"]').forEach(function(n){x[n.getAttribute('data-sf')]=n.value})})}
+  var ss=el('saveslots');if(ss)ss.onclick=async function(){readSlots();
+    try{await rpc('qr_dash_sequence10_save',{p_token:TOK,p:{code_id:S.code.id,slots:S.slots.map(function(x,ix){return{position:ix+1,kind:x.kind,title:x.title||null,body:x.body||null,value:x.value||null,circle_id:x.circle_id||null}})}});
+    toast('Sequence 1-10 saved — scanners follow it on their next scan');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}};
+  app.querySelectorAll('[data-slotup]').forEach(function(n){n.onclick=function(){readSlots();var i=+n.getAttribute('data-slotup');var t=S.slots[i-1];S.slots[i-1]=S.slots[i];S.slots[i]=t;renderEdit()}});
+  app.querySelectorAll('[data-slotdown]').forEach(function(n){n.onclick=function(){readSlots();var i=+n.getAttribute('data-slotdown');var t=S.slots[i+1];S.slots[i+1]=S.slots[i];S.slots[i]=t;renderEdit()}});
   if(a('data-tab')){if(S.tab==='edit')readEdit();S.tab=a('data-tab');return renderEdit()}
   if(t.id==='addstep'){readEdit();S.steps.push({kind:'link',title:'',url:''});return renderEdit()}
   if(a('data-delstep')!==null){readEdit();S.steps.splice(+a('data-delstep'),1);return renderEdit()}
