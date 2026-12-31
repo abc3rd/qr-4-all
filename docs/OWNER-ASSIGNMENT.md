@@ -65,3 +65,20 @@ screenshots. Until live, /tools labels Owner assignment **In progress**.
    (same step), press Confirm, rescan (step 2). Analytics shows
    delivered/scanned/viewed/confirmed timestamps for step 1.
 5. Angie rescan → untouched, no pending assignment.
+
+## Standard account persistence (all accounts)
+
+- Claim links person ↔ account (`qr_people.account_user_id`), own QR +
+  sandbox + position preserved across sign-out/sign-in.
+- Return scan on a known device: "Welcome back, <name> — step X of Y,
+  place preserved", dashboard + sign-in links. `qr_return_status`
+  returns account/own-code/position, never contact values.
+- Dashboard session token saved on device, 90-day sessions; sign-in
+  path `/dashboard?signin=1` from every scan page.
+- Password reset: request (generic answer, hashed 1-hour token) +
+  `/dashboard?reset=<token>` form + signed-in change password.
+  **Email delivery of the reset link is not connected yet** (no sender
+  in repo) — labeled in UI, not claimed live.
+- Test: fresh claim → own QR → sign out → return scan recognized,
+  position kept → sign in → dashboard/own QR intact → reset token →
+  new password signs in, old sessions revoked.

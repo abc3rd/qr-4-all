@@ -189,7 +189,8 @@ begin
         account_user_id = u.id, own_code_slug = v_slug,
         completed_at = now(), updated_at = now();
   update public.qr_people
-     set bonus_claimed_at = coalesce(bonus_claimed_at, now()),
+     set account_user_id = u.id,
+         bonus_claimed_at = coalesce(bonus_claimed_at, now()),
          assignment_status = case when assignment_status = 'none' and name is not null
                                   then 'pending' else assignment_status end
    where id = p.id returning * into p;
@@ -616,3 +617,111 @@ begin
 end $$;
 
 grant execute on function public.qr_scan_v3(text,uuid,text,text,jsonb,text,text,text,text,text,boolean,text,boolean,boolean) to anon, authenticated;
+
+-- Standard account persistence for ALL accounts (Brad correction):
+-- persistent identity, return scan recognizes you, sign-in path,
+-- dashboard return, password reset. Same in every sandbox.
+alter table public.qr_people
+  add column if not exists account_user_id uuid references public.qr_users(id) on delete set null;
+update public.qr_people p set account_user_id = o.account_user_id
+  from public.qr_onboarding o
+ where o.person_id = p.id and o.account_user_id is not null
+   and p.account_user_id is null;
+
+-- Longer return window: sessions last 90 days, refreshed on sign-in.
+alter table public.qr_sessions
+  alter column expires_at set default now() + interval '90 days';
+
+create table if not exists public.qr_password_resets (
+  token_hash text primary key,
+  user_id uuid not null references public.qr_users(id) on delete cascade,
+  expires_at timestamptz not null default now() + interval '1 hour',
+  used_at timestamptz, created_at timestamptz not null default now()
+);
+alter table public.qr_password_resets enable row level security;
+
+-- Request: always generic answer (no account enumeration). Token is
+-- stored hashed; email delivery needs a sender (not built yet), so the
+-- dashboard labels reset delivery honestly until a sender exists.
+create or replace function public.qr_password_reset_request(p_email text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare u public.qr_users; v_tok text;
+begin
+  select * into u from public.qr_users where email = lower(btrim(coalesce(p_email,'')));
+  if found then
+    v_tok := replace(gen_random_uuid()::text,'-','') || replace(gen_random_uuid()::text,'-','');
+    insert into public.qr_password_resets(token_hash, user_id)
+    values (encode(digest(v_tok,'sha256'),'hex'), u.id);
+    -- Delivery hook: send https://myqr.omegaui.com/dashboard?reset=<token>
+    -- by email once an email sender is connected. Token never returned here.
+  end if;
+  return jsonb_build_object('ok',true,
+    'message','If that email has an account, a reset link is on its way. Reset email delivery is being connected — if nothing arrives, sign in on a device that remembers you.');
+end $$;
+
+create or replace function public.qr_password_reset(p_token text, p_password text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare r public.qr_password_resets; u public.qr_users;
+begin
+  if coalesce(length(p_password),0) < 8 then raise exception 'Password must be at least 8 characters'; end if;
+  select * into r from public.qr_password_resets
+   where token_hash = encode(digest(coalesce(p_token,''),'sha256'),'hex')
+     and used_at is null and expires_at > now();
+  if not found then raise exception 'Reset link expired. Request a new one.'; end if;
+  update public.qr_users set pass_hash = crypt(p_password, gen_salt('bf')),
+      failed = 0, locked_until = null
+   where id = r.user_id returning * into u;
+  update public.qr_password_resets set used_at = now() where token_hash = r.token_hash;
+  delete from public.qr_sessions where user_id = u.id;
+  return jsonb_build_object('ok',true,'token',public.qr_new_session(u.id),
+    'email',u.email,'name',u.display_name,
+    'message','Password reset. You are signed in.');
+end $$;
+
+create or replace function public.qr_change_password(
+  p_token text, p_current text, p_password text)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare u public.qr_users := public.qr_session_user(p_token);
+begin
+  if u.pass_hash <> crypt(coalesce(p_current,''), u.pass_hash) then
+    raise exception 'Current password did not match'; end if;
+  if coalesce(length(p_password),0) < 8 then raise exception 'Password must be at least 8 characters'; end if;
+  update public.qr_users set pass_hash = crypt(p_password, gen_salt('bf')) where id = u.id;
+  return jsonb_build_object('ok',true,'message','Password changed.');
+end $$;
+
+-- Return scan recognition: this device person, account link, own QR,
+-- position preserved, sign-in path. No contact values returned.
+create or replace function public.qr_return_status(p_slug text, p_device uuid)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare c public.qr_codes; p public.qr_people; v_own text; v_total int;
+begin
+  select * into c from public.qr_codes where slug = lower(p_slug);
+  if not found then return jsonb_build_object('status','not_found'); end if;
+  select * into p from public.qr_people
+   where code_id = c.id and device_id = p_device order by last_seen desc limit 1;
+  if not found then return jsonb_build_object('status','new','code',c.name); end if;
+  if p.account_user_id is not null then
+    select slug into v_own from public.qr_codes
+     where sandbox_id = (select sandbox_id from public.qr_users where id = p.account_user_id)
+     order by created_at limit 1;
+  end if;
+  select greatest(
+    (select count(*) from public.qr_sequence_slots where code_id = c.id and kind <> 'off'),
+    (select count(*) from public.qr_steps where code_id = c.id)) into v_total;
+  return jsonb_build_object(
+    'status', case when p.account_user_id is not null then 'account'
+                   when p.name is not null then 'identified' else 'anonymous' end,
+    'code',c.name,'name',p.name,'own_code_slug',v_own,
+    'own_code_url',case when v_own is not null then 'https://myqr.omegaui.com/r/'||v_own end,
+    'assignment_status',p.assignment_status,
+    'position',coalesce(p.last_step, greatest(1,coalesce(p.next_step,1)-1)),
+    'next_step',p.next_step,'total',v_total,'scans',p.scan_count,
+    'dashboard_url','https://myqr.omegaui.com/dashboard',
+    'signin_url','https://myqr.omegaui.com/dashboard?signin=1');
+end $$;
+
+grant execute on function public.qr_password_reset_request(text) to anon, authenticated;
+grant execute on function public.qr_password_reset(text,text) to anon, authenticated;
+grant execute on function public.qr_change_password(text,text,text) to anon, authenticated;
+grant execute on function public.qr_return_status(text,uuid) to anon, authenticated;

@@ -209,7 +209,7 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
       const setup = (out.bonus_pending || out.onboarding_pending)
         ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="claim" value="1"><button class="btn no" type="submit">Bonus: claim your own QR</button></form>` : '';
       return send(res, 200, page(out.code, `<p class="tag">${esc(out.name || '')} · ${esc(out.code)}</p><h1>Purpose</h1>
-<p>Press a button and go straight to that result. No setup, name, or contact required.</p>
+${out.name ? `<p><b>Welcome back, ${esc(out.name)}.</b> Your place is saved. <a href="/dashboard">Open my dashboard</a> · <a href="/dashboard?signin=1">Sign in</a></p>` : ''}<p>Press a button and go straight to that result. No setup, name, or contact required.</p>
 <div class="scanpaths">${person}${paths}${btn('continue', 'Continue as usual', 'no')}${setup}</div>
 <p class="small">Your choice is saved anonymously to this phone's place on this code. The owner sees scan count + Purpose; your name only after you claim. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
     }
@@ -265,7 +265,7 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <script>fetch('/r/${esc(slug)}?step_event=viewed&position=${out.position}&kind=${esc(s.kind || 'sequence')}')</script>`;
     const setupBtn = (out.bonus_pending || out.onboarding_pending) ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="claim" value="1"><button class="btn no" type="submit">Bonus: claim your own QR</button></form>` : '';
     return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}${confirmBtn}${setupBtn}
-<p class="small">Scan the code again for what's next — this phone keeps your place, no setup required. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
+<p class="small">${out.name ? `Welcome back, ${esc(out.name)} — step ${out.position} of ${out.total}, place preserved. <a href="/dashboard">My dashboard</a> · <a href="/dashboard?signin=1">Sign in</a><br>` : ''}Scan the code again for what's next — this phone keeps your place, no setup required. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
   } catch (e) {
     console.error(e);
     return send(res, 500, page('Try again', '<p class="tag">MyQR</p><h1>That didn\'t load</h1><p>Please scan the code again in a moment.</p>'));

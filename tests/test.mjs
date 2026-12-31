@@ -278,3 +278,9 @@ console.assert(scan6.includes('pollAssign')&&scan6.includes('Account setup compl
 console.assert(scan6.includes('Confirm — I accessed it')&&scan6.includes('step_event=viewed'),'viewed beacon + confirm button');
 console.assert(html.tools.includes('Owner assignment + step confirmation'),'tools label');
 console.log('PASS owner assignment, waiting/complete, step confirmation (static)');
+
+for(const t of ['account_user_id','qr_return_status','qr_password_reset_request','qr_password_reset','qr_change_password','90 days'])
+  console.assert(oaMig.includes(t),'account persistence '+t);
+console.assert(dash6.includes('a_forgot')&&dash6.includes('qr_password_reset'),'dashboard forgot/reset');
+console.assert(scan6.includes('Welcome back')&&scan6.includes('signin=1'),'return scan recognition + sign-in path');
+console.log('PASS standard account persistence, return recognition, reset (static)');
