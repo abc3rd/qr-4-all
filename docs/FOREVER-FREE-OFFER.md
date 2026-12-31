@@ -1,6 +1,6 @@
 > Superseded 2026-12-31 by founder seats — see docs/FOUNDER-SEATS.md.
 
-# TyRQ forever-free offer (Slice 1)
+# MyQR forever-free offer (Slice 1)
 
 Brad grill decision 2026-12-30 night. Ad button says only "Need a QR?";
 offer details live here, on the landing/dashboard, and in the app.

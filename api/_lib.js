@@ -23,29 +23,29 @@ function page(title, inner) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>${esc(title)} · TyRQ by Omega UI</title>
-<meta name="description" content="A TyRQ dynamic QR code by Omega UI. Scan to continue — no app needed.">
+<title>${esc(title)} · MyQR by Omega UI</title>
+<meta name="description" content="A MyQR dynamic QR code by Omega UI. Scan to continue — no app needed.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <meta name="theme-color" content="#07080a">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="TyRQ by Omega UI">
-<meta property="og:title" content="TyRQ Dynamic QR by Omega UI">
+<meta property="og:site_name" content="MyQR by Omega UI">
+<meta property="og:title" content="MyQR Dynamic QR by Omega UI">
 <meta property="og:description" content="Scan to continue — no app needed. Founder access free, 3 codes, first 100 seats at qr.omegaui.com/dashboard.">
 <meta property="og:image" content="https://qr.omegaui.com/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="TyRQ Dynamic QR by Omega UI">
+<meta name="twitter:title" content="MyQR Dynamic QR by Omega UI">
 <meta name="twitter:description" content="Scan to continue — no app needed.">
 <meta name="twitter:image" content="https://qr.omegaui.com/og-image.png">
 <link rel="stylesheet" href="/tyrq.css">
 </head><body class="scan">
-<header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">TyRQ <span>Dynamic QR</span><small>by Omega UI</small></span></a>
-<nav class="sysnav" aria-label="TyRQ"><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a></nav></header>
+<header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">MyQR <span>Dynamic QR</span><small>powered by TyRQ · Omega UI</small></span></a>
+<nav class="sysnav" aria-label="MyQR"><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a></nav></header>
 <main><div class="card">${inner}</div></main>
-<footer class="sysfoot"><div class="in"><div class="legal" style="margin-top:0"><span>TyRQ Dynamic QR by Omega UI</span><a href="/dashboard">Need a QR?</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div></div></footer>
+<footer class="sysfoot"><div class="in"><div class="legal" style="margin-top:0"><span>MyQR Dynamic QR · powered by the TyRQ tool by Omega UI</span><a href="/dashboard">Need a QR?</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div></div></footer>
 </body></html>`;
 }
 

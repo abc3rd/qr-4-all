@@ -13,7 +13,7 @@ console.assert(logs.length===3&&logs[0].owner_id==='u1','analytics owner-scoped 
 console.log('PASS 5/5 print-change-rescan, pause, 404, analytics, owner isolation in log');
 
 // Email step: generic per-owner address, tap-to-open mailto page, no hardcode.
-let step={kind:'email',url:'owner@example.com',title:'TyRQ test',body:'I scanned your code'};
+let step={kind:'email',url:'owner@example.com',title:'MyQR test',body:'I scanned your code'};
 global.fetch=async()=>({ok:true,text:async()=>JSON.stringify({status:'ok',code:'Test',position:1,total:1,name:null,step})});
 const scan=require('../api/scan.js');
 async function runScan(){
@@ -23,7 +23,7 @@ async function runScan(){
   await scan(req,res); return out;
 }
 let e=await runScan();
-console.assert(e.body.includes('mailto:owner@example.com?subject=TyRQ%20test'), 'email mailto subject');
+console.assert(e.body.includes('mailto:owner@example.com?subject=MyQR%20test'), 'email mailto subject');
 console.assert(e.body.includes('Open my email app'), 'email button');
 step={kind:'email',url:'not-an-address',title:'x',body:''};
 let bad=await runScan();

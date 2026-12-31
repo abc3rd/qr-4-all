@@ -1,6 +1,6 @@
-# TyRQ — new Supabase build + transfer packet
+# MyQR — new Supabase build + transfer packet
 
-New home: org **TyRQ QR** (free), project **omega-qr**, ref `vysxyywwucjexhlmxqfu`,
+New home: org **MyQR QR** (free), project **omega-qr**, ref `vysxyywwucjexhlmxqfu`,
 us-east-2, `https://vysxyywwucjexhlmxqfu.supabase.co`.
 Old project `yszmfqpeszilkmzwigoq` is **not abandoned**: merge later by backup/export.
 
@@ -52,10 +52,10 @@ Old browsers must then re-enter the new key at `/admin`.
 
 After Vercel points at the new project (step 3) and Brad opens `/admin` with the
 new owner key, create the code with slug `brad1`, ask_name off, one email step:
-address `alonza.curry@gmail.com`, subject `TyRQ test`. Via RPC that is
+address `alonza.curry@gmail.com`, subject `MyQR test`. Via RPC that is
 `qr_admin_save_v2(p_key, {name, slug:'brad1', mode:'personal', ask_name:false,
 at_end:'stay', paused:false, steps:[{kind:'email', url:'alonza.curry@gmail.com',
-title:'TyRQ test', body:''}]})`. Slug rules: 3–32 chars, lowercase/numbers/hyphens,
+title:'MyQR test', body:''}]})`. Slug rules: 3–32 chars, lowercase/numbers/hyphens,
 reserved words refused, taken slug refused. Every owner gets the same custom-slug
 path; nothing is hardcoded to Brad.
 
@@ -80,7 +80,7 @@ Switch, in order:
 ## 4. Verify (Brad's phone is the proof)
 
 1. Scan the same custom QR → `https://qr.omegaui.com/r/brad1` → email step page,
-   "Open my email app" → mailto to alonza.curry@gmail.com, subject TyRQ test.
+   "Open my email app" → mailto to alonza.curry@gmail.com, subject MyQR test.
 2. Admin → code → Scans: one new scan row (time/device/place).
 3. Change the email step destination, save, rescan same QR → new destination.
 4. Pause the code, rescan → paused page. Unpause, rescan → email step again.

@@ -1,4 +1,4 @@
-// TyRQ /r/CODE resolver. Production delegates to the existing scan engine
+// MyQR /r/CODE resolver. Production delegates to the existing scan engine
 // (api/scan.js -> Supabase qr_scan RPC): same codes, analytics log, pause
 // kill switch, per-person steps. No secrets here.
 const scan = require('./scan');
