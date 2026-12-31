@@ -208,3 +208,41 @@ for(const k of ['index','dashboard','help']) console.assert(html[k].includes('da
 console.assert(!html.index.includes('27/100')&&!html.dashboard.includes('27/100'),'no fake 27 hardcoded');
 console.assert(fMig.includes('qr_has_all_access')&&fMig.includes('v_left || \'/100 left'),'onboarding counter + all access');
 console.log('PASS founder seats 100, 3 codes, all functions, real remaining/100 counter');
+
+// Purpose buttons after universal start.
+let pathCalls=[];
+global.fetch=async(url,opts)=>{
+  const body=JSON.parse(opts.body); pathCalls.push({url,body});
+  if(body.p_scan_path==='11111111-1111-4111-8111-111111111111')
+    return {ok:true,text:async()=>JSON.stringify({status:'ok',code:'Brad',position:0,total:3,name:'Friend',scan_path:'Menu',onboarding_pending:true,step:{kind:'message',title:'Menu',body:'Today: specials'}})};
+  if(body.p_setup)
+    return {ok:true,text:async()=>JSON.stringify({status:'onboarding',code:'Brad',name:'Friend',onboarding:{key:'tour_dynamic',step:1,total:5,title:'Tour',body:'B',question:'Q?',yes_label:'Yes',no_label:'No'}})};
+  return {ok:true,text:async()=>JSON.stringify({status:'choose_path',code:'Brad',name:'Friend',onboarding_pending:true,
+    person_destination:{title:'Ed Bassmaster review'},
+    paths:[{id:'11111111-1111-4111-8111-111111111111',label:'Menu'},{id:'22222222-2222-4222-8222-222222222222',label:'Directions'}]})};
+};
+let choose=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{name:'Friend',contact_type:'email',contact:'friend@example.com'}});
+console.assert(choose.body.includes('<h1>Purpose</h1>'),'choice screen after universal start');
+console.assert(choose.body.includes('>Menu</button>')&&choose.body.includes('>Directions</button>'),'owner path buttons');
+console.assert(choose.body.includes('>Ed Bassmaster review</button>'),'person destination is its own button');
+console.assert(choose.body.includes('Continue as usual')&&choose.body.includes('Set up my own code'),'continue + setup never block reason');
+let picked=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{scan_path:'11111111-1111-4111-8111-111111111111'}});
+console.assert(pathCalls.at(-1).body.p_scan_path==='11111111-1111-4111-8111-111111111111','chosen path payload');
+console.assert(picked.body.includes('Today: specials')&&picked.body.includes('Set up my own code'),'path result first, setup after');
+let setup=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{setup:'1'}});
+console.assert(pathCalls.at(-1).body.p_setup===true&&setup.body.includes('Setup step 1 of 5'),'setup button starts onboarding');
+console.log('PASS scan-path choice screen, person button, result + setup after');
+
+const spMig=readFileSync(new URL('../supabase/migrations/20261231110000_qr_scan_paths.sql',import.meta.url),'utf8');
+for(const t of ['qr_scan_paths','qr_scan_path_choices','qr_dash_scan_paths','qr_dash_scan_path_save','qr_dash_scan_path_delete','choose_path','scan_path_label'])
+  console.assert(spMig.includes(t),'scan paths object '+t);
+console.assert(spMig.includes("p_scan_path text default null")&&spMig.includes("p_setup boolean default false"),'old scan callers keep working');
+console.assert(spMig.indexOf("status','choose_path'")<spMig.indexOf("ob.status in ('pending','in_progress') then\n    if p_onboarding_key"),'path choice before onboarding block');
+console.assert(spMig.includes('v_paths = 0'),'no paths = previous behavior');
+console.assert(spMig.includes("qr_check_function(u.sandbox_id, 'scan_paths')"),'founder all-functions gate');
+console.assert(spMig.includes("sp.kind = 'circle'")&&spMig.includes("kind 'sequence'"),'sequence + circle path results');
+const dash4=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(dash4.includes('data-tab="paths"')&&dash4.includes('qr_dash_scan_path_save')&&dash4.includes('starterpaths'),'dashboard Purpose tab + starters');
+console.assert(dash4.includes('Purpose:')&&dash4.includes('a.scan_path'),'people + alert show chosen path');
+console.assert(html.tools.includes('Purpose')&&html.tools.includes('Live'),'tools Purpose live label');
+console.log('PASS purpose migration guards + dashboard/tools (static)');

@@ -145,6 +145,8 @@ module.exports = async (req, res) => {
         p_consent_source: post && b.name ? 'qr_first_scan_open' : null,
         p_onboarding_key: post && b.onboarding_key ? String(b.onboarding_key) : null,
         p_onboarding_answer: post && b.onboarding_key ? b.onboarding_answer === 'yes' : null,
+        p_scan_path: post && b.scan_path ? String(b.scan_path) : null,
+        p_setup: !!(post && b.setup),
       });
     } catch (e) {
       // Migration not applied yet: preserve the existing destination flow.
@@ -178,6 +180,18 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <button class="btn" type="submit">Open — confirm &amp; opt in</button></form>
 <p class="small">After you join, add this code to your Home Screen. Messages: <a href="/r/${esc(slug)}?inbox=1">open Send</a>.</p>
 <script>function setContact(){var p=document.querySelector('input[name=contact_type]:checked').value==='phone';var c=document.getElementById('c');document.getElementById('cl').textContent=p?'Mobile number for texts':'Email address';c.type=p?'tel':'email';c.autocomplete=p?'tel':'email';c.placeholder=p?'+1 239 555 1234':'you@example.com'}</script>`));
+    }
+
+    if (out.status === 'choose_path') {
+      const btn = (value, label, cls) => `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="scan_path" value="${esc(value)}"><button class="btn ${cls || ''}" type="submit">${esc(label)}</button></form>`;
+      const person = out.person_destination ? btn('person', (out.person_destination.title || 'For you')) : '';
+      const paths = (out.paths || []).map((x) => btn(x.id, x.label)).join('');
+      const setup = out.onboarding_pending
+        ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="setup" value="1"><button class="btn no" type="submit">Set up my own code</button></form>` : '';
+      return send(res, 200, page(out.code, `<p class="tag">${esc(out.name || '')} · ${esc(out.code)}</p><h1>Purpose</h1>
+<p>Press a button and go straight to that result.</p>
+<div class="scanpaths">${person}${paths}${btn('continue', 'Continue as usual', 'no')}${setup}</div>
+<p class="small">Your choice is saved to your place on this code, so the owner knows what you came for. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
     }
 
     if (out.status === 'onboarding') {
@@ -227,7 +241,8 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
     }
 
     const button = okUrl(s.url) ? `<a class="btn" href="${esc(s.url)}">Continue</a>` : '';
-    return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}
+    const setupBtn = out.onboarding_pending ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="setup" value="1"><button class="btn no" type="submit">Set up my own code</button></form>` : '';
+    return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}${setupBtn}
 <p class="small">Scan the code again for what's next. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
   } catch (e) {
     console.error(e);
