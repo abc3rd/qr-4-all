@@ -79,7 +79,7 @@ module.exports = async (req, res) => {
       if (!box || box.status === 'need_name') {
         return send(res, 200, page('Messages', `<p class="tag">Omega QR</p><h1>Join first</h1><p>Scan the code and press Open with your name and contact choice first. Then your messages live here.</p><a class="btn" href="/r/${esc(slug)}">Open the code</a>`));
       }
-      const msgs = (box.messages || []).map((m) => `<p><b>${m.direction === 'owner_to_person' ? esc(box.code) : 'You'}:</b> ${esc(m.body)}<br><span class="small">${esc(String(m.at || '').slice(0, 16).replace('T', ' '))}</span></p>`).join('');
+      const msgs = (box.messages || []).map((m) => `<div class="msg${m.direction === 'owner_to_person' ? ' owner' : ''}"><b>${m.direction === 'owner_to_person' ? esc(box.code) : 'You'}:</b> ${esc(m.body)}<p class="small">${esc(String(m.at || '').slice(0, 16).replace('T', ' '))}</p></div>`).join('');
       return send(res, 200, page('Messages', `<p class="tag">${esc(box.code)} · Messages</p><h1>Send</h1>${msgs || '<p>No messages yet. Send one below.</p>'}
 <form method="post" action="/r/${esc(slug)}?inbox=1"><label for="m">Message</label><input id="m" name="message" maxlength="1000" required><button class="btn" type="submit">Send</button></form>
 <p class="small">Add this page to your Home Screen to keep it like an app. Push notifications are in progress — open here to check messages.</p>`));
@@ -124,12 +124,12 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <form method="post" action="/s/${esc(slug)}">
 <label for="n">Your name</label><input id="n" name="name" maxlength="40" required autocomplete="given-name" autofocus>
 <label>Contact me by</label>
-<label style="display:flex;gap:8px;align-items:center;color:#f2f2f2"><input style="width:auto" type="radio" name="contact_type" value="email" checked onchange="setContact()"> Email</label>
-<label style="display:flex;gap:8px;align-items:center;color:#f2f2f2"><input style="width:auto" type="radio" name="contact_type" value="phone" onchange="setContact()"> Text message</label>
+<label class="radio"><input type="radio" name="contact_type" value="email" checked onchange="setContact()"> Email</label>
+<label class="radio"><input type="radio" name="contact_type" value="phone" onchange="setContact()"> Text message</label>
 <label for="c" id="cl">Email address</label><input id="c" name="contact" type="email" maxlength="120" required autocomplete="email" placeholder="you@example.com">
-<p class="small" style="color:#c3c3c3;font-size:14px">${esc(wording)}</p>
+<p class="small" style="color:var(--mut);font-size:13.5px">${esc(wording)}</p>
 <button class="btn" type="submit">Open — confirm &amp; opt in</button></form>
-<p class="small">After you join, add this code to your Home Screen. Messages: <a style="color:#ea00ea" href="/r/${esc(slug)}?inbox=1">open Send</a>.</p>
+<p class="small">After you join, add this code to your Home Screen. Messages: <a href="/r/${esc(slug)}?inbox=1">open Send</a>.</p>
 <script>function setContact(){var p=document.querySelector('input[name=contact_type]:checked').value==='phone';var c=document.getElementById('c');document.getElementById('cl').textContent=p?'Mobile number for texts':'Email address';c.type=p?'tel':'email';c.autocomplete=p?'tel':'email';c.placeholder=p?'+1 239 555 1234':'you@example.com'}</script>`));
     }
 
@@ -169,7 +169,7 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 
     const button = okUrl(s.url) ? `<a class="btn" href="${esc(s.url)}">Continue</a>` : '';
     return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}
-<p class="small">Scan the code again for what's next. <a style="color:#ea00ea" href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
+<p class="small">Scan the code again for what's next. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
   } catch (e) {
     console.error(e);
     return send(res, 500, page('Try again', '<p class="tag">Omega QR</p><h1>That didn\'t load</h1><p>Please scan the code again in a moment.</p>'));
