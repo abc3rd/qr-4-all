@@ -85,7 +85,7 @@ module.exports = async (req, res) => {
     const slug = String(req.query.slug || '').toLowerCase().replace(/[^a-z0-9-]/g, '');
     const ua = String(req.headers['user-agent'] || '');
     if (req.method === 'HEAD' || !ua || BOT.test(ua)) {
-      return send(res, 200, page('Omega QR', '<p class="tag">Omega QR</p><h1>Scan to continue</h1><p>Open this link on your phone.</p>'));
+      return send(res, 200, page('MyQR', '<p class="tag">MyQR</p><h1>Scan to continue</h1><p>Open this link on your phone.</p>'));
     }
 
     let device = cookie(req, 'qd');
@@ -122,7 +122,7 @@ module.exports = async (req, res) => {
       let box = null;
       try { box = await rpc('qr_person_inbox', { p_slug: slug, p_device: device, p_body: post && b.message ? String(b.message).slice(0, 1000) : null }); } catch (e) { console.error(e); }
       if (!box || box.status === 'need_name') {
-        return send(res, 200, page('Messages', `<p class="tag">Omega QR</p><h1>Join first</h1><p>Scan the code and press Open with your name and contact choice first. Then your messages live here.</p><a class="btn" href="/r/${esc(slug)}">Open the code</a>`));
+        return send(res, 200, page('Messages', `<p class="tag">Omega QR</p><h1>Join first</h1><p>Send needs a name/contact so the owner knows who is writing. Using the code itself needs no setup — claim the bonus QR first, then your messages live here.</p><a class="btn" href="/r/${esc(slug)}">Open the code</a>`));
       }
       const msgs = (box.messages || []).map((m) => `<div class="msg${m.direction === 'owner_to_person' ? ' owner' : ''}"><b>${m.direction === 'owner_to_person' ? esc(box.code) : 'You'}:</b> ${esc(m.body)}<p class="small">${esc(String(m.at || '').slice(0, 16).replace('T', ' '))}</p></div>`).join('');
       return send(res, 200, page('Messages', `<p class="tag">${esc(box.code)} · Messages</p><h1>Send</h1>${msgs || '<p>No messages yet. Send one below.</p>'}
@@ -134,7 +134,7 @@ module.exports = async (req, res) => {
     const contact = validContact(contactType, b.contact);
     let out;
     try {
-      out = await rpc('qr_scan_v2', {
+      out = await rpc('qr_scan_v3', {
         p_slug: slug, p_device: device,
         p_name: b.name ? String(b.name) : null,
         p_tag: b.tag ? String(b.tag) : null,
@@ -147,12 +147,13 @@ module.exports = async (req, res) => {
         p_onboarding_answer: post && b.onboarding_key ? b.onboarding_answer === 'yes' : null,
         p_scan_path: post && b.scan_path ? String(b.scan_path) : null,
         p_setup: !!(post && b.setup),
+        p_claim: !!(post && b.claim),
       });
     } catch (e) {
       // Migration not applied yet: preserve the existing destination flow.
       // Contact/consent recording starts when the opt-in migration is applied.
-      if (!/qr_scan_v2|PGRST202|Could not find the function/i.test(String(e && e.message || e))) throw e;
-      console.error('qr_scan_v2 unavailable, falling back to qr_scan', e);
+      if (!/qr_scan_v3|qr_scan_v2|PGRST202|Could not find the function/i.test(String(e && e.message || e))) throw e;
+      console.error('qr_scan_v3 unavailable, falling back to qr_scan', e);
       if (post && b.name && !contact) out = { status: 'need_name', code: slug, error: contactType === 'email' ? 'Enter a valid email address.' : 'Enter a full mobile number.' };
       else out = await rpc('qr_scan', {
         p_slug: slug, p_device: device,
@@ -162,13 +163,13 @@ module.exports = async (req, res) => {
       });
     }
 
-    if (out.status === 'not_found') return send(res, 404, page('Not found', '<p class="tag">Omega QR</p><h1>This code isn\'t set up</h1><p>The link you scanned doesn\'t match an active code.</p>'));
+    if (out.status === 'not_found') return send(res, 404, page('Not found', '<p class="tag">MyQR</p><h1>This code isn\'t set up</h1><p>The link you scanned doesn\'t match an active code.</p>'));
     if (out.status === 'paused') return send(res, 200, page(out.code, `<p class="tag">${esc(out.code)}</p><h1>Paused for now</h1><p>This code is taking a break. Try again later.</p>`));
     if (out.status === 'empty') return send(res, 200, page(out.code, `<p class="tag">${esc(out.code)}</p><h1>Nothing here yet</h1><p>This code doesn't have any steps yet.</p>`));
     if (out.status === 'need_name') {
       const wording = consentWording(out.code);
       return send(res, 200, page(out.code, `<p class="tag">${esc(out.code)}</p><h1>What should I call you?</h1>
-<p>First scan joins you. No key needed. Use the same exact name every time — your name is your access and keeps your place.</p>
+<p>Bonus: claim your own QR. No setup was required to use the code you scanned — this is only if you want your own code and messages. Use the same exact name every time.</p>
 ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <form method="post" action="/s/${esc(slug)}">
 <label for="n">Your name</label><input id="n" name="name" maxlength="40" required autocomplete="given-name" autofocus>
@@ -177,8 +178,9 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <label class="radio"><input type="radio" name="contact_type" value="phone" onchange="setContact()"> Text message</label>
 <label for="c" id="cl">Email address</label><input id="c" name="contact" type="email" maxlength="120" required autocomplete="email" placeholder="you@example.com">
 <p class="small" style="color:var(--mut);font-size:13.5px">${esc(wording)}</p>
-<button class="btn" type="submit">Open — confirm &amp; opt in</button></form>
-<p class="small">After you join, add this code to your Home Screen. Messages: <a href="/r/${esc(slug)}?inbox=1">open Send</a>.</p>
+<input type="hidden" name="claim" value="1"><button class="btn" type="submit">Claim my bonus QR — confirm &amp; opt in</button></form>
+<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="scan_path" value="continue"><button class="btn no" type="submit">No thanks — just use this code</button></form>
+<p class="small">Send messages need a name/contact so the owner knows who is writing. Everything else works without it.</p>
 <script>function setContact(){var p=document.querySelector('input[name=contact_type]:checked').value==='phone';var c=document.getElementById('c');document.getElementById('cl').textContent=p?'Mobile number for texts':'Email address';c.type=p?'tel':'email';c.autocomplete=p?'tel':'email';c.placeholder=p?'+1 239 555 1234':'you@example.com'}</script>`));
     }
 
@@ -186,12 +188,12 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
       const btn = (value, label, cls) => `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="scan_path" value="${esc(value)}"><button class="btn ${cls || ''}" type="submit">${esc(label)}</button></form>`;
       const person = out.person_destination ? btn('person', (out.person_destination.title || 'For you')) : '';
       const paths = (out.paths || []).map((x) => btn(x.id, x.label)).join('');
-      const setup = out.onboarding_pending
-        ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="setup" value="1"><button class="btn no" type="submit">Set up my own code</button></form>` : '';
+      const setup = (out.bonus_pending || out.onboarding_pending)
+        ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="claim" value="1"><button class="btn no" type="submit">Bonus: claim your own QR</button></form>` : '';
       return send(res, 200, page(out.code, `<p class="tag">${esc(out.name || '')} · ${esc(out.code)}</p><h1>Purpose</h1>
-<p>Press a button and go straight to that result.</p>
+<p>Press a button and go straight to that result. No setup, name, or contact required.</p>
 <div class="scanpaths">${person}${paths}${btn('continue', 'Continue as usual', 'no')}${setup}</div>
-<p class="small">Your choice is saved to your place on this code, so the owner knows what you came for. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
+<p class="small">Your choice is saved anonymously to this phone's place on this code. The owner sees scan count + Purpose; your name only after you claim. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
     }
 
     if (out.status === 'onboarding') {
@@ -241,11 +243,11 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
     }
 
     const button = okUrl(s.url) ? `<a class="btn" href="${esc(s.url)}">Continue</a>` : '';
-    const setupBtn = out.onboarding_pending ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="setup" value="1"><button class="btn no" type="submit">Set up my own code</button></form>` : '';
+    const setupBtn = (out.bonus_pending || out.onboarding_pending) ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="claim" value="1"><button class="btn no" type="submit">Bonus: claim your own QR</button></form>` : '';
     return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}${setupBtn}
-<p class="small">Scan the code again for what's next. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
+<p class="small">Scan the code again for what's next — this phone keeps your place, no setup required. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
   } catch (e) {
     console.error(e);
-    return send(res, 500, page('Try again', '<p class="tag">Omega QR</p><h1>That didn\'t load</h1><p>Please scan the code again in a moment.</p>'));
+    return send(res, 500, page('Try again', '<p class="tag">MyQR</p><h1>That didn\'t load</h1><p>Please scan the code again in a moment.</p>'));
   }
 };
