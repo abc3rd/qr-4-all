@@ -89,3 +89,24 @@ console.assert(!mig.includes('>= 25'),'25-code free limit gone');
 console.assert(dash.includes('Forever free — one code')&&dash.includes('$9.99/mo'),'landing/app offer copy');
 console.assert(dash.includes('Paid plans coming soon')&&!dash.includes('25 dynamic'),'no fake checkout, no 25');
 console.log('PASS forever-free offer enforcement + copy (static)');
+
+// Technical redesign: one shared system + nav/footer/tool directory on every page.
+const pages={index:'../public/index.html',dashboard:'../public/dashboard.html',admin:'../public/admin.html',tools:'../public/tools.html',help:'../public/help.html',privacy:'../public/privacy.html'};
+const html={}; for(const k in pages) html[k]=readFileSync(new URL(pages[k],import.meta.url),'utf8');
+const css=readFileSync(new URL('../public/tyrq.css',import.meta.url),'utf8');
+const lib=readFileSync(new URL('../api/_lib.js',import.meta.url),'utf8');
+for(const k in html){
+  console.assert(html[k].includes('/tyrq.css'),k+' shared css');
+  console.assert(html[k].includes('sysnav')&&html[k].includes('sysfoot'),k+' shared nav/footer');
+  for(const href of ['/dashboard','/tools','/help','/privacy','https://omegaui.com'])
+    console.assert(html[k].includes('href="'+href+'"'),k+' links '+href);
+  console.assert(!html[k].includes('href="#"'),k+' no dead # links');
+}
+console.assert(lib.includes('/tyrq.css')&&lib.includes('sysnav')&&lib.includes('sysfoot'),'scan pages shared chrome');
+console.assert(!/border-radius:(1[0-9]|[2-9][0-9])px/.test(css),'no big bubbly radii');
+console.assert(css.includes('--mag:#ea00ea')&&css.includes('var(--mono)'),'magenta + mono technical tokens');
+console.assert(html.tools.includes('In progress')&&html.tools.includes('Glasses QR router'),'glasses labeled in progress');
+console.assert(html.tools.includes('Coming soon')&&html.index.includes('Paid plans coming soon'),'paid labeled coming soon, no fake checkout');
+console.assert(html.index.includes('Need a QR?')&&html.index.includes('/r/brad1'),'landing CTA + live demo');
+console.assert(!html.dashboard.includes('25 dynamic')&&html.dashboard.includes('Forever free — one code'),'offer copy preserved');
+console.log('PASS technical redesign shared system, nav/footer, tool directory, honest status');
