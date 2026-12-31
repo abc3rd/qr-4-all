@@ -284,3 +284,18 @@ for(const t of ['account_user_id','qr_return_status','qr_password_reset_request'
 console.assert(dash6.includes('a_forgot')&&dash6.includes('qr_password_reset'),'dashboard forgot/reset');
 console.assert(scan6.includes('Welcome back')&&scan6.includes('signin=1'),'return scan recognition + sign-in path');
 console.log('PASS standard account persistence, return recognition, reset (static)');
+
+// Standard-for-all defaults: creation seeds Purpose + Sequence 1-10,
+// pre-existing codes seed once on first scan, owner deletions stick.
+const sdMig=readFileSync(new URL('../supabase/migrations/20261231140000_qr_standard_defaults.sql',import.meta.url),'utf8');
+for(const t of ['qr_seed_code_defaults','qr_ensure_code_defaults','qr_codes_seed_defaults','defaults_seeded_at','after insert on public.qr_codes','qr_sequence10_defaults()'])
+  console.assert(sdMig.includes(t),'standard defaults object '+t);
+for(const t of ["'Tools'","'Dashboard'","'Offer'","'Help'",'https://myqr.omegaui.com/tools','https://myqr.omegaui.com/dashboard','https://myqr.omegaui.com/help'])
+  console.assert(sdMig.includes(t),'standard Purpose button '+t);
+console.assert(sdMig.includes('not exists (select 1 from public.qr_scan_paths'),'existing Purpose buttons never overwritten');
+console.assert(sdMig.includes('not exists (select 1 from public.qr_sequence_slots'),'saved sequence slots never overwritten');
+console.assert(sdMig.includes('defaults_seeded_at is null'),'once-only seeding, deletions stay deleted');
+console.assert(!/grant execute on function public\.qr_seed_code_defaults/.test(sdMig),'seed function not anon-callable');
+const scan7=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
+console.assert(scan7.indexOf('qr_ensure_code_defaults')>-1&&scan7.indexOf('qr_ensure_code_defaults')<scan7.indexOf("rpc('qr_scan_v3'"),'scan ensures defaults before scan_v3');
+console.log('PASS standard-for-all Purpose + Sequence 1-10 defaults (static)');
