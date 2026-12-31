@@ -181,7 +181,8 @@ async function showList(){
   var h='<div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 style="margin:0">Your QR codes</h2>'
     +(list.length<lim?'<button class="main" id="new">+ New code</button>':'<span class="pill">'+list.length+' of '+lim+' codes</span>')+'</div>';
   var unread=(ME._alerts||[]).filter(function(a){return !a.read});
-  if(unread.length)h+='<div class="card"><h2>New person scanned</h2>'+unread.map(function(a){return '<p class="muted"><b>'+esc(a.person_name||'Someone')+'</b> first scanned '+esc(a.code_name||'your code')+(a.scan_path?' · Purpose: '+esc(a.scan_path):'')+' · '+esc(when(a.at))+'</p>'}).join('')+'<button id="alerts_read">Mark read</button></div>';
+  var pending=(ME._alerts||[]).filter(function(a){return a.assignment_status==='pending'});
+  if(unread.length||pending.length)h+='<div class="card"><h2>New person — assign Purpose / Circle / Sequence</h2><p class="muted">In-app alert the moment they claim. Email/text sending is not built yet — tap Email/Text them, or assign below.</p>'+(pending.length?pending:unread).map(function(a){return '<p class="muted"><b>'+esc(a.person_name||'Someone')+'</b> scanned '+esc(a.code_name||'your code')+(a.scan_path?' · Purpose: '+esc(a.scan_path):'')+' · '+esc(a.contact_email||a.contact_phone||'no contact')+' · '+esc(when(a.at))+' · step '+(a.position||0)+' · '+esc(a.assignment_status||'')+'</p>'+(a.code_id?'<button data-assign-open="'+a.code_id+'">Assign now</button> ':'')+(a.contact_email?'<a href="mailto:'+esc(a.contact_email)+'"><button type="button">Email them</button></a> ':'')+(a.contact_phone?'<a href="sms:'+esc(a.contact_phone)+'"><button type="button">Text them</button></a>':'')}).join('')+'<button id="alerts_read">Mark read</button></div>';
   h+=offerHtml(ME.limits);
   if(!list.length)h+='<div class="card"><h2>No codes yet</h2><p class="muted">Press <b>+ New code</b> — your assigned name is created for you. Set where it goes, download the QR, print it once.</p></div>';
   list.forEach(function(c){
@@ -191,6 +192,7 @@ async function showList(){
       +'</div><span class="pill">Open ›</span></div>';
   });
   app.innerHTML=h;
+  app.querySelectorAll('[data-assign-open]').forEach(function(n){n.onclick=function(){openCode(n.getAttribute('data-assign-open'),'scans')}});
   if(el('alerts_read'))el('alerts_read').onclick=async function(){try{await rpc('qr_dash_alerts_read',{p_token:TOK})}catch(e){}showList()};
   if(el('new'))el('new').onclick=function(){
     S={code:{id:null,name:'',slug:'',mode:'personal',ask_name:true,at_end:'stay',paused:false},steps:[{kind:'link',title:'',url:''}],stats:null,people:[],circles:[],paths:[],pathChoices:[],slots:[],tab:'edit'};
@@ -403,6 +405,7 @@ function renderEdit(){
   if(S.tab==='sequence'&&!isNew){
     h+='<div class="card"><h2>Sequence 1-10 — fill in the blank</h2><p class="muted">Default 10-step onboarding/teaching sequence is loaded below. Assign each step: destination, message, Purpose, circle, or off. Fill the blank, save, reorder with ↑ ↓. Scanners use it immediately with no setup; their phone keeps their place. Bonus own-QR claim appears after they use the sequence.</p>'
       +'<p class="muted">Welcome · place saved · Purpose · bonus own QR · change destination · sequence · circles · Send · pause · dashboard.</p></div>';
+    h+='<div class="card"><label class="radio"><input type="checkbox" id="c_stepconfirm"'+(c.require_step_confirm?' checked':'')+'> Employee process: position advances only when the viewer confirms access (delivered / scanned / viewed / confirmed timestamps per step in People analytics)</label></div>';
     var SLOT_KINDS={destination:'Destination (web link)',message:'Message page',purpose:'Purpose buttons',circle:'Circle',off:'Off (skip)'};
     (S.slots||[]).forEach(function(x,ix){
       var opts='';for(var k in SLOT_KINDS)opts+='<option value="'+k+'"'+(x.kind===k?' selected':'')+'>'+SLOT_KINDS[k]+'</option>';
@@ -457,6 +460,15 @@ function renderEdit(){
         +'<label>Their own destination (blank = normal steps)</label><input data-pdest="'+pi+'" type="url" value="'+esc(p.destination_url||'')+'" placeholder="https://">'
         +'<label>Title they see</label><input data-ptitle="'+pi+'" value="'+esc(p.destination_title||'')+'" placeholder="For you">'
         +'<button data-psave="'+pi+'" style="margin-top:8px">Save their destination</button>'
+        +'<div class="muted" style="margin-top:8px">Assignment: <b>'+esc(p.assignment_status||'none')+'</b>'+(p.assigned_purpose?' · Purpose '+esc(p.assigned_purpose):'')+(p.assigned_circle?' · Circle '+esc(p.assigned_circle):'')+(p.assigned_sequence?' · Sequence '+esc(p.assigned_sequence):'')+'</div>'
+        +'<div class="muted">Progress: step '+(p.position||0)+' of '+(p.total||0)+' ('+(p.progress_pct||0)+'%) · next step '+(p.next_step||1)+'</div>'
+        +'<div style="height:8px;background:var(--panel2);border:1px solid var(--line)"><div style="height:100%;width:'+(p.progress_pct||0)+'%;background:#ea00ea"></div></div>'
+        +((p.step_events&&p.step_events.length)?'<div class="muted" style="margin-top:8px"><b>Step confirmation</b>'+p.step_events.map(function(ev){return '<div>Step '+ev.position+' '+esc(ev.title||ev.kind||'')+' · delivered '+esc(when(ev.delivered_at))+' · scanned '+esc(when(ev.scanned_at))+' · viewed '+esc(when(ev.viewed_at))+' · confirmed '+esc(when(ev.confirmed_at))+'</div>'}).join('')+'</div>':'<div class="muted">Step confirmation: no delivered steps yet.</div>')
+        +'<label>Purpose</label><select data-apurpose="'+pi+'"><option value="">No Purpose</option>'+(S.paths||[]).map(function(x){return '<option value="'+x.id+'"'+(p.assigned_purpose_id===x.id?' selected':'')+'>'+esc(x.label)+'</option>'}).join('')+'</select>'
+        +'<label>Circle</label><select data-acircle="'+pi+'"><option value="">No circle</option>'+(S.circles||[]).map(function(x){return '<option value="'+x.id+'"'+(p.assigned_circle_id===x.id?' selected':'')+'>'+esc(x.name)+'</option>'}).join('')+'</select>'
+        +'<label>Sequence</label><select data-aseq="'+pi+'">'+['everyone','circle','purpose','person'].map(function(k){return '<option value="'+k+'"'+(p.assigned_sequence===k?' selected':'')+'>'+k+'</option>'}).join('')+'</select>'
+        +'<label>Start at step</label><input data-astart="'+pi+'" type="number" min="1" max="10" value="'+(p.next_step||1)+'">'
+        +'<button data-aassign="'+pi+'" style="margin-top:8px">Assign — account setup complete</button>'
         +circleAssignHtml(p,pi)+'</div>';
     });
     h+='</div>';
@@ -496,6 +508,7 @@ app.addEventListener('input',function(e){var t=e.target,i=t.getAttribute('data-i
   var px=t.getAttribute('data-px'),pf=t.getAttribute('data-pf');
   if(px!==null&&pf&&pf!=='kind')S.paths[+px][pf]=t.value});
 app.addEventListener('change',async function(e){var t=e.target,i=t.getAttribute('data-i');
+  if(t.id==='c_stepconfirm'){try{await rpc('qr_dash_step_confirm_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.require_step_confirm=t.checked;toast(t.checked?'Step confirmation on — position advances on confirmed access':'Step confirmation off — position advances on scan')}catch(err){toast(err.message,true)}return}
   if(t.id==='c_onboard'){try{await rpc('qr_dash_onboarding_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.onboarding_enabled=t.checked;toast(t.checked?'Yes/no setup on for new scanners':'Yes/no setup off — new scanners go straight to destination')}catch(err){toast(err.message,true)}return}
   if(i!==null&&t.getAttribute('data-f')==='kind'){readEdit();S.steps[+i].kind=t.value;renderEdit()}
   var cci=t.getAttribute('data-ci');
@@ -574,6 +587,17 @@ app.addEventListener('click',async function(e){
     catch(err){toast(err.message,true)}
     return;
   }
+  if(a('data-aassign')!==null){
+    var api=+a('data-aassign'),awho=S.people[api];
+    try{var ar=await rpc('qr_dash_assign',{p_token:TOK,p_person:awho.id,
+      p_purpose:app.querySelector('[data-apurpose="'+api+'"]').value||null,
+      p_circle:app.querySelector('[data-acircle="'+api+'"]').value||null,
+      p_sequence:app.querySelector('[data-aseq="'+api+'"]').value,
+      p_start_step:+app.querySelector('[data-astart="'+api+'"]').value||1});
+      toast((awho.name||'They')+': account setup complete — '+(ar.purpose||ar.sequence));openCode(S.code.id,'scans')}
+    catch(err){toast(err.message,true)}
+    return;
+  }
   if(a('data-psave')!==null){
     var pi=+a('data-psave'),who=S.people[pi];
     var url=app.querySelector('[data-pdest="'+pi+'"]').value.trim();
@@ -584,6 +608,7 @@ app.addEventListener('click',async function(e){
     return;
   }
 });
+setInterval(async function(){if(!TOK||!ME)return;try{var al=await rpc('qr_dash_alerts',{p_token:TOK});var pend=(al||[]).filter(function(a){return a.assignment_status==='pending'});var known=(ME._alerts||[]).filter(function(a){return a.assignment_status==='pending'}).length;ME._alerts=al;if(pend.length>known){toast('New person scanned — assign Purpose / Circle / Sequence');showList()}}catch(e){}},30000);
 TOK=store('qrtok')||null;
 if(TOK)showList();else showAuth('up');
 </script><script>

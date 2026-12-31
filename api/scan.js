@@ -64,7 +64,10 @@ ${ob.contact_phone && !ob.contact_email ? '<p class="small">You joined by text. 
 }
 function ownCodePage(slug, claim) {
   const url = claim.own_code_url;
-  return page('Your code', `<p class="tag">Your code is live</p><h1>This one is yours</h1>
+  const pending = claim.assignment_status === 'pending';
+  return page('Your code', `<p class="tag">Account setup complete</p><h1>This one is yours</h1>
+<p id="assignmsg">${pending ? 'The owner was notified the moment you signed up and is setting your Purpose / Circle / Sequence. This page checks every few seconds — or continue now, nothing is blocked.' : 'Your Purpose / Sequence is set. Continue to the reason you scanned.'}</p>
+<script>async function pollAssign(){try{var r=await fetch('/r/${esc(slug)}?assignment=1');var a=await r.json();if(a.status==='assigned'||a.status==='complete'){document.getElementById('assignmsg').innerHTML='<b>Account setup complete.</b> '+(a.purpose?('Purpose: '+a.purpose+'. '):'')+'Taking you to the reason you scanned…';setTimeout(function(){location.href=a.reason_url||'/r/${esc(slug)}'},1200);return}}catch(e){}setTimeout(pollAssign,4000)}pollAssign();</script>
 <p>Print or save it once — it never changes. Change where it goes in your dashboard any time. Founder access: free, all functions, 3 codes.</p>
 <div class="qrwrap"><canvas id="qr" width="220" height="220"></canvas></div>
 <p style="text-align:center"><b>${esc(url)}</b></p>
@@ -91,6 +94,21 @@ module.exports = async (req, res) => {
     let device = cookie(req, 'qd');
     if (!device || !UUID.test(device)) device = crypto.randomUUID();
     res.setHeader('Set-Cookie', `qd=${device}; Path=/; Max-Age=63072000; HttpOnly; Secure; SameSite=Lax`);
+
+    if (req.query.assignment) {
+      let a = { status: 'anonymous' };
+      try { a = await rpc('qr_assignment_status', { p_slug: slug, p_device: device }); } catch (e) { console.error(e); }
+      res.statusCode = 200; res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify(a));
+    }
+    if (req.query.step_event) {
+      let a = { ok: false };
+      try { a = await rpc('qr_step_event', { p_slug: slug, p_device: device,
+        p_event: String(req.query.step_event), p_position: Number(req.query.position || 0),
+        p_kind: String(req.query.kind || 'sequence'), p_title: String(req.query.title || '') }); } catch (e) { console.error(e); }
+      res.statusCode = 200; res.setHeader('Content-Type', 'application/json');
+      return res.end(JSON.stringify(a));
+    }
 
     if (req.query.j) {
       try { await rpc('qr_use_jump', { p_token: String(req.query.j), p_device: device }); } catch (e) { console.error(e); }
@@ -242,9 +260,11 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <script>setTimeout(function(){location.href=document.getElementById('go').href},400)</script>`));
     }
 
-    const button = okUrl(s.url) ? `<a class="btn" href="${esc(s.url)}">Continue</a>` : '';
+    const button = okUrl(s.url) ? `<a class="btn" href="${esc(s.url)}" onclick="fetch('/r/${esc(slug)}?step_event=confirmed&position=${out.position}&kind=${esc(s.kind || 'sequence')}')">Continue — I accessed it</a>` : '';
+    const confirmBtn = `<button class="btn" onclick="fetch('/r/${esc(slug)}?step_event=confirmed&position=${out.position}&kind=${esc(s.kind || 'sequence')}').then(function(){this.textContent='Confirmed ✓ next step ready'}.bind(this))">Confirm — I accessed it</button>
+<script>fetch('/r/${esc(slug)}?step_event=viewed&position=${out.position}&kind=${esc(s.kind || 'sequence')}')</script>`;
     const setupBtn = (out.bonus_pending || out.onboarding_pending) ? `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="claim" value="1"><button class="btn no" type="submit">Bonus: claim your own QR</button></form>` : '';
-    return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}${setupBtn}
+    return send(res, 200, page(s.title || out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || out.code)}</h1>${s.body ? `<p>${esc(s.body)}</p>` : ''}${button}${confirmBtn}${setupBtn}
 <p class="small">Scan the code again for what's next — this phone keeps your place, no setup required. <a href="/r/${esc(slug)}?inbox=1">Messages / Send</a></p>`));
   } catch (e) {
     console.error(e);
