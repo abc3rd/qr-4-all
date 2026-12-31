@@ -110,3 +110,51 @@ console.assert(html.tools.includes('Coming soon')&&html.index.includes('Paid pla
 console.assert(html.index.includes('Need a QR?')&&html.index.includes('/r/brad1'),'landing CTA + live demo');
 console.assert(!html.dashboard.includes('25 dynamic')&&html.dashboard.includes('Forever free — one code'),'offer copy preserved');
 console.log('PASS technical redesign shared system, nav/footer, tool directory, honest status');
+
+// Yes/no onboarding: question card, answer payload, account claim, No->destination.
+let obCalls=[];
+global.fetch=async(url,opts)=>{
+  const body=JSON.parse(opts.body); obCalls.push({url,body});
+  if(url.includes('qr_auth')) return {ok:true,text:async()=>JSON.stringify({token:'tok1',email:body.p_email,name:body.p_name})};
+  if(url.includes('qr_onboarding_claim')) return {ok:true,text:async()=>JSON.stringify({ok:true,own_code_slug:'abc123',own_code_url:'https://qr.omegaui.com/r/abc123'})};
+  if(body.p_onboarding_key==='tour_dynamic'&&body.p_onboarding_answer===false)
+    return {ok:true,text:async()=>JSON.stringify({status:'ok',code:'Brad',position:1,total:3,name:'New',step:{kind:'message',title:'Thanks for scanning!',body:'Thanks'}})};
+  if(body.p_onboarding_key)
+    return {ok:true,text:async()=>JSON.stringify({status:'onboarding',code:'Brad',name:'New',onboarding:{key:'tour_sequence',step:2,total:5,title:'Each scan can move to the next step',body:'Sequence body',question:'Keep going?',yes_label:'Yes',no_label:'No, take me to the destination',contact_email:'new@example.com'}})};
+  return {ok:true,text:async()=>JSON.stringify({status:'onboarding',code:'Brad',name:'New',onboarding:{key:'tour_dynamic',step:1,total:5,title:'This code can change where it goes',body:'Dynamic body',question:'Want the 30-second tour of how this works?',yes_label:'Yes, show me',no_label:'No, take me to the destination',contact_email:'new@example.com'}})};
+};
+const ua={'user-agent':'Mozilla/5.0 (iPhone) Safari',cookie:'qd=11111111-1111-4111-8111-111111111111'};
+let q1=await runScanReq({method:'GET',query:{slug:'brad1'},headers:ua});
+console.assert(q1.body.includes('Setup step 1 of 5')&&q1.body.includes('Yes, show me')&&q1.body.includes('No, take me to the destination'),'onboarding q1 yes/no');
+let q2=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{onboarding_key:'tour_dynamic',onboarding_answer:'yes'}});
+console.assert(obCalls.at(-1).body.p_onboarding_key==='tour_dynamic'&&obCalls.at(-1).body.p_onboarding_answer===true,'yes answer payload');
+console.assert(q2.body.includes('Setup step 2 of 5'),'advances to q2');
+let noDest=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{onboarding_key:'tour_dynamic',onboarding_answer:'no'}});
+console.assert(noDest.body.includes('Thanks for scanning!'),'No skips to owner destination');
+// Account step renders prefilled; claim shows own code + QR + continue.
+global.fetch=async(url,opts)=>{
+  const body=JSON.parse(opts.body); obCalls.push({url,body});
+  if(url.includes('qr_auth')) return {ok:true,text:async()=>JSON.stringify({token:'tok1',email:body.p_email,name:body.p_name})};
+  if(url.includes('qr_onboarding_claim')) return {ok:true,text:async()=>JSON.stringify({ok:true,own_code_slug:'abc123',own_code_url:'https://qr.omegaui.com/r/abc123'})};
+  return {ok:true,text:async()=>JSON.stringify({status:'onboarding',code:'Brad',name:'New Person',onboarding:{key:'account',step:5,total:5,contact_email:'new@example.com'}})};
+};
+let acct=await runScanReq({method:'GET',query:{slug:'brad1'},headers:ua});
+console.assert(acct.body.includes('value="new@example.com"')&&acct.body.includes('value="New Person"'),'account prefilled name/contact');
+console.assert(acct.body.includes('Create my free account')&&acct.body.includes('Not now'),'account create + not now');
+let own=await runScanReq({method:'POST',query:{slug:'brad1'},headers:ua,body:{onboarding_account:'1',account_mode:'signup',account_name:'New Person',account_email:'new@example.com',account_password:'password123'}});
+console.assert(own.body.includes('https://qr.omegaui.com/r/abc123')&&own.body.includes('This one is yours'),'own code shown after real signup+claim');
+console.assert(own.body.includes('Continue to the code you scanned')&&own.body.includes('/dashboard'),'continue + dashboard');
+console.log('PASS yes/no onboarding card, answers, No->destination, account claim own code');
+
+const obMig=readFileSync(new URL('../supabase/migrations/20261231080000_qr_yesno_onboarding.sql',import.meta.url),'utf8');
+for(const k of ['tour_dynamic','tour_sequence','want_messages','want_own_code','want_account','account'])
+  console.assert(obMig.includes("'"+k+"'"),'onboarding key '+k);
+console.assert(obMig.includes('qr_onboarding')&&obMig.includes('onboarding_enabled'),'onboarding table + owner toggle');
+console.assert(obMig.includes("'skipped', '{\"legacy\":true}'")||obMig.includes('legacy'),'existing people grandfathered');
+console.assert(obMig.indexOf('p.destination_url is null and ob.status')<obMig.indexOf('if p.destination_url is not null then'),'destination outranks onboarding');
+console.assert(obMig.includes('qr_onboarding_claim')&&obMig.includes('qr_template_code'),'claim creates/shows template code');
+console.assert(obMig.includes("want_messages' = 'false'"),'messages No honored server-side');
+console.assert(obMig.includes('p_onboarding_key text default null'),'old scan callers keep working');
+const dash2=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+console.assert(dash2.includes('c_onboard')&&dash2.includes('Setup: <b>'),'dashboard toggle + people setup view');
+console.log('PASS onboarding migration guards + dashboard view (static)');

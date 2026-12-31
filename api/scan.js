@@ -47,6 +47,32 @@ function validContact(type, value) {
   }
   return null;
 }
+function accountForm(slug, ob, error, mode) {
+  const signin = mode === 'signin';
+  return page('Your free code', `<p class="tag">Setup · step 5 of 5</p><h1>${signin ? 'Sign in to claim your code' : 'Set your password'}</h1>
+<p>${signin ? 'That email already has an account. Sign in and this scan links to it — your code is already waiting.' : 'Your name and contact are filled in from joining. Set a password and your forever-free code (one code, assigned name, live scan count) is created for you. No card.'}</p>
+${error ? `<p><b>${esc(error)}</b></p>` : ''}
+<form method="post" action="/s/${esc(slug)}">
+<input type="hidden" name="onboarding_account" value="1">
+<input type="hidden" name="account_mode" value="${signin ? 'signin' : 'signup'}">
+<label for="an">Your name</label><input id="an" name="account_name" maxlength="40" autocomplete="name" value="${esc(ob.name || '')}">
+<label for="ae">Email</label><input id="ae" name="account_email" type="email" maxlength="120" required autocomplete="email" placeholder="you@example.com" value="${esc(ob.contact_email || '')}">
+${ob.contact_phone && !ob.contact_email ? '<p class="small">You joined by text. Your dashboard account signs in with email, so add one here.</p>' : ''}
+<label for="ap">Password</label><input id="ap" name="account_password" type="password" required minlength="8" autocomplete="${signin ? 'current-password' : 'new-password'}" placeholder="At least 8 characters">
+<button class="btn" type="submit">${signin ? 'Sign in — show my code' : 'Create my free account'}</button></form>
+<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="onboarding_key" value="account"><input type="hidden" name="onboarding_answer" value="no"><button class="btn" type="submit" style="background:var(--panel2);border-color:var(--line2);color:var(--ink)">Not now — take me to the destination</button></form>`);
+}
+function ownCodePage(slug, claim) {
+  const url = claim.own_code_url;
+  return page('Your code', `<p class="tag">Your code is live</p><h1>This one is yours</h1>
+<p>Print or save it once — it never changes. Change where it goes in your dashboard any time. Forever free: one code, assigned name, live scan count, each function one time.</p>
+<div class="qrwrap"><canvas id="qr" width="220" height="220"></canvas></div>
+<p style="text-align:center"><b>${esc(url)}</b></p>
+<a class="btn" href="/dashboard">Open my dashboard</a>
+<a class="btn" href="/r/${esc(slug)}" style="background:var(--panel2);border-color:var(--line2);color:var(--ink)">Continue to the code you scanned</a>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>var q=qrcode(0,'M');q.addData(${JSON.stringify(url)});q.make();var n=q.getModuleCount(),cv=document.getElementById('qr'),sc=Math.floor(220/(n+8)),pad=4,x=cv.getContext('2d');cv.width=cv.height=(n+pad*2)*sc;x.fillStyle='#ffffff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000000';for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(q.isDark(r,c))x.fillRect((c+pad)*sc,(r+pad)*sc,sc,sc);</script>`);
+}
 function send(res, status, html) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -73,6 +99,24 @@ module.exports = async (req, res) => {
     const post = req.method === 'POST';
     const b = post && req.body && typeof req.body === 'object' ? req.body : {};
 
+    if (post && b.onboarding_account) {
+      const ob = { name: String(b.account_name || ''), contact_email: String(b.account_email || '') };
+      try {
+        const auth = await rpc('qr_auth', {
+          p_email: ob.contact_email, p_password: String(b.account_password || ''),
+          p_name: ob.name || null, p_signup: b.account_mode !== 'signin',
+        });
+        const claim = await rpc('qr_onboarding_claim', { p_slug: slug, p_device: device, p_token: auth.token });
+        return send(res, 200, ownCodePage(slug, claim));
+      } catch (e) {
+        const msg = String(e && e.message || e).replace(/^qr_auth \d+: /, '');
+        let friendly = msg;
+        try { friendly = JSON.parse(msg).message || msg; } catch (_) {}
+        const mode = /already has an account/i.test(friendly) ? 'signin' : b.account_mode;
+        return send(res, 200, accountForm(slug, ob, friendly, mode));
+      }
+    }
+
     if (req.query.inbox) {
       let box = null;
       try { box = await rpc('qr_person_inbox', { p_slug: slug, p_device: device, p_body: post && b.message ? String(b.message).slice(0, 1000) : null }); } catch (e) { console.error(e); }
@@ -98,6 +142,8 @@ module.exports = async (req, res) => {
         p_contact: post && b.name ? contact : null,
         p_consent_wording: post && b.name ? consentWording(slug) : null,
         p_consent_source: post && b.name ? 'qr_first_scan_open' : null,
+        p_onboarding_key: post && b.onboarding_key ? String(b.onboarding_key) : null,
+        p_onboarding_answer: post && b.onboarding_key ? b.onboarding_answer === 'yes' : null,
       });
     } catch (e) {
       // Migration not applied yet: preserve the existing destination flow.
@@ -131,6 +177,18 @@ ${out.error ? `<p><b>${esc(out.error)}</b></p>` : ''}
 <button class="btn" type="submit">Open — confirm &amp; opt in</button></form>
 <p class="small">After you join, add this code to your Home Screen. Messages: <a href="/r/${esc(slug)}?inbox=1">open Send</a>.</p>
 <script>function setContact(){var p=document.querySelector('input[name=contact_type]:checked').value==='phone';var c=document.getElementById('c');document.getElementById('cl').textContent=p?'Mobile number for texts':'Email address';c.type=p?'tel':'email';c.autocomplete=p?'tel':'email';c.placeholder=p?'+1 239 555 1234':'you@example.com'}</script>`));
+    }
+
+    if (out.status === 'onboarding') {
+      const ob = out.onboarding || {};
+      if (ob.key === 'account') {
+        return send(res, 200, accountForm(slug, { name: out.name, contact_email: ob.contact_email, contact_phone: ob.contact_phone }, null, 'signup'));
+      }
+      const yn = (answer, label, cls) => `<form method="post" action="/s/${esc(slug)}"><input type="hidden" name="onboarding_key" value="${esc(ob.key)}"><input type="hidden" name="onboarding_answer" value="${answer}"><button class="btn ${cls}" type="submit">${esc(label)}</button></form>`;
+      return send(res, 200, page(ob.title || out.code, `<p class="tag">${esc(out.name || '')} · Setup step ${esc(ob.step)} of ${esc(ob.total)} · ${esc(out.code)}</p><h1>${esc(ob.title)}</h1>
+<p>${esc(ob.body)}</p><p><b>${esc(ob.question)}</b></p>
+<div class="yesno">${yn('yes', ob.yes_label || 'Yes', '')}${yn('no', ob.no_label || 'No', 'no')}</div>
+<p class="small">Your answers are saved to your place on this code. Leave and scan again — you pick up right here, and the destination waits after setup.</p>`));
     }
 
     const s = out.step || {};
