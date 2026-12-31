@@ -1,3 +1,5 @@
+> Superseded 2026-12-31 by founder seats — see docs/FOUNDER-SEATS.md.
+
 # TyRQ circles (2026-12-31)
 
 Stacked on yes/no onboarding PR #11. Apply migration
