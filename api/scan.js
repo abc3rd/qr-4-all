@@ -150,6 +150,13 @@ module.exports = async (req, res) => {
 
     const contactType = b.contact_type === 'phone' ? 'phone' : 'email';
     const contact = validContact(contactType, b.contact);
+    // Standard-for-all: codes created before standard defaults (0 Purpose
+    // buttons / 0 sequence slots) seed once here, so this same scan shows
+    // Purpose + Sequence 1-10 instead of a legacy step. Tolerant before
+    // the migration is applied; once-only in the database, so owner
+    // deletions later are never resurrected.
+    try { await rpc('qr_ensure_code_defaults', { p_slug: slug }); }
+    catch (e) { if (!/qr_ensure_code_defaults|PGRST202|Could not find the function/i.test(String(e && e.message || e))) console.error('ensure defaults', e); }
     let out;
     try {
       out = await rpc('qr_scan_v3', {
