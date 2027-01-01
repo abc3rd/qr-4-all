@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.omegaui.myqr",
+      "sha256_cert_fingerprints": [
+        "92:66:23:33:DE:74:03:CE:B8:E3:AA:E7:9F:9D:C2:FD:2A:D0:89:CB:27:5B:B1:C5:2B:70:77:BD:64:21:A5:A5"
+      ]
+    }
+  }
+]

@@ -1,0 +1,66 @@
+{
+  "packageId": "com.omegaui.myqr",
+  "host": "myqr.omegaui.com",
+  "name": "MyQR",
+  "launcherName": "MyQR",
+  "display": "standalone",
+  "themeColor": "#0B0B10",
+  "themeColorDark": "#0B0B10",
+  "navigationColor": "#0B0B10",
+  "navigationColorDark": "#0B0B10",
+  "navigationDividerColor": "#0B0B10",
+  "navigationDividerColorDark": "#0B0B10",
+  "backgroundColor": "#0B0B10",
+  "enableNotifications": false,
+  "startUrl": "/dashboard",
+  "iconUrl": "https://myqr.omegaui.com/icon-512.png",
+  "maskableIconUrl": "https://myqr.omegaui.com/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "C:/Users/tegdg/keystore/omega-new-apps-upload.jks",
+    "alias": "omega-new-apps-upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "MyQR Dashboard",
+      "shortName": "Dashboard",
+      "url": "/dashboard",
+      "icon": "shortcut_dashboard"
+    },
+    {
+      "name": "MyQR Tools",
+      "shortName": "Tools",
+      "url": "/tools",
+      "icon": "shortcut_tools"
+    },
+    {
+      "name": "MyQR Help",
+      "shortName": "Help",
+      "url": "/help",
+      "icon": "shortcut_help"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://myqr.omegaui.com/site.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://myqr.omegaui.com/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}
