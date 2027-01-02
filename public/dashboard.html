@@ -215,11 +215,13 @@ async function openCode(id,tab){
   try{
     var d=await rpc('qr_dash_get',{p_token:TOK,p_id:id});
     if(!d){toast('That code no longer exists',true);return showList()}
-    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],circles:[],paths:[],pathChoices:[],slots:[],sequences:[],activeSequenceId:null,editSequenceId:null,tab:tab||'code'};
+    S={code:d.code,steps:d.steps,stats:d,people:d.people||[],circles:[],paths:[],pathChoices:[],slots:[],sequences:[],activeSequenceId:null,editSequenceId:null,guidedStats:[],formSubs:[],tab:tab||'code'};
     try{S.circles=await rpc('qr_dash_circles',{p_token:TOK,p_code:id})||[]}catch(e2){S.circles=[]}
     try{var sq=await rpc('qr_dash_sequence10',{p_token:TOK,p_code:id});S.slots=sq.slots||[];S.activeSequenceId=sq.active_sequence_id||null;S.editSequenceId=sq.sequence_id||sq.active_sequence_id||null}catch(e4){S.slots=[]}
     try{var sql=await rpc('qr_dash_sequences',{p_token:TOK,p_code:id});S.sequences=sql.sequences||[];S.activeSequenceId=sql.active_sequence_id||S.activeSequenceId}catch(e6){S.sequences=[]}
     try{var sp=await rpc('qr_dash_scan_paths',{p_token:TOK,p_code:id});S.paths=sp.paths||[];S.pathChoices=sp.recent_choices||[]}catch(e3){S.paths=[];S.pathChoices=[]}
+    try{var gs=await rpc('qr_dash_guided_stats',{p_token:TOK,p_code:id});S.guidedStats=gs.answers||[]}catch(e7){S.guidedStats=[]}
+    try{var fs=await rpc('qr_dash_form_submissions',{p_token:TOK,p_code:id});S.formSubs=fs.submissions||[]}catch(e8){S.formSubs=[]}
     renderEdit();
   }catch(e){toast(e.message,true);showList()}
 }
@@ -451,9 +453,16 @@ function renderEdit(){
         +'<label>Message / teaching text</label><textarea data-slot="'+ix+'" data-sf="body" placeholder="Fill in the blank…">'+esc(x.body||'')+'</textarea>'
         +'<label>Destination / button link (blank if none)</label><input data-slot="'+ix+'" data-sf="value" value="'+esc(x.value||'')+'" placeholder="https://">'
         +(x.kind==='circle'?('<label>Circle</label><select data-slot="'+ix+'" data-sf="circle_id"><option value="">Pick a circle</option>'+S.circles.map(function(ci){return '<option value="'+ci.id+'"'+(x.circle_id===ci.id?' selected':'')+'>'+esc(ci.name)+'</option>'}).join('')+'</select>'):'')
+        +'<label>Guided question (optional — Yes / No / Unsure radio circles under this step; use a Message step)</label><input data-slot="'+ix+'" data-sf="guided_question" value="'+esc(x.guided_question||'')+'" placeholder="Thanks for scanning — do you want the offer?">'
+        +['yes','no','unsure'].map(function(ans){var r=(x.guided_routes||{})[ans]||{type:'next'};var rv=r.type==='step'?('step:'+r.position):r.type;var ropts=[['next','Next step'],['end','End here'],['link','Open a link']].concat([1,2,3,4,5,6,7,8,9,10].map(function(n){return ['step:'+n,'Go to step '+n]})).map(function(o){return '<option value="'+o[0]+'"'+(rv===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
+          return '<div class="row" style="gap:8px;align-items:center;margin-top:6px"><b style="min-width:64px">'+ans.charAt(0).toUpperCase()+ans.slice(1)+' →</b><select data-gr="'+ix+'" data-ans="'+ans+'" class="grow" style="min-height:48px">'+ropts+'</select><input data-gru="'+ix+'" data-ans="'+ans+'" value="'+esc(r.url||'')+'" placeholder="https:// (link route)" style="min-height:48px"></div>'}).join('')
+        +'<label>Attach a form (form builder template — scanner fills it inline on this step)</label><select data-slot="'+ix+'" data-sf="form_template" style="min-height:48px">'
+        +[['','No form'],['registration','Registration form'],['personal','Personal info form'],['company','Company info form']].map(function(o){return '<option value="'+o[0]+'"'+((x.form_template||'')===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'
         +'</div>';
     });
     h+='<button class="main wide" id="saveslots">Save steps'+(editSeq?' — '+esc(editSeq.name):' as Sequence One')+'</button>';
+    if((S.guidedStats||[]).length)h+='<div class="card"><h3>Guided answers</h3>'+S.guidedStats.map(function(a){return '<p class="muted">Step '+a.position+' · <b>'+esc(a.answer)+'</b> → '+esc(a.route_type)+(a.route_position?' '+a.route_position:'')+' · '+a.n+'×</p>'}).join('')+'</div>';
+    if((S.formSubs||[]).length)h+='<div class="card"><h3>Form submissions</h3>'+S.formSubs.slice(0,20).map(function(f){return '<p class="muted"><b>'+esc(f.template)+'</b> · step '+f.position+' · '+esc(when(f.at))+'<br>'+Object.keys(f.data||{}).map(function(k){return esc(k)+': '+esc(f.data[k])}).join(' · ')+'</p>'}).join('')+'</div>';
   }
   if(S.tab==='scans'&&S.stats){
     var d=S.stats,t=d.totals;
@@ -562,9 +571,11 @@ app.addEventListener('click',async function(e){
   var t=e.target.closest('button');if(!t)return;
   var a=function(n){return t.getAttribute(n)};
   if(t.id==='back')return showList();
-  function readSlots(){(S.slots||[]).forEach(function(x,ix){app.querySelectorAll('[data-slot="'+ix+'"]').forEach(function(n){x[n.getAttribute('data-sf')]=n.value})})}
+  function readSlots(){(S.slots||[]).forEach(function(x,ix){app.querySelectorAll('[data-slot="'+ix+'"]').forEach(function(n){x[n.getAttribute('data-sf')]=n.value});
+    x.guided_routes={};app.querySelectorAll('[data-gr="'+ix+'"]').forEach(function(n){var ans=n.getAttribute('data-ans');var u=app.querySelector('[data-gru="'+ix+'"][data-ans="'+ans+'"]');
+      x.guided_routes[ans]=n.value.indexOf('step:')===0?{type:'step',position:+n.value.slice(5)}:(n.value==='link'?{type:'link',url:u?u.value:''}:{type:n.value})})})}
   var ss=el('saveslots');if(ss)ss.onclick=async function(){readSlots();
-    try{await rpc('qr_dash_sequence10_save',{p_token:TOK,p:{code_id:S.code.id,sequence_id:S.editSequenceId||null,slots:S.slots.map(function(x,ix){return{position:ix+1,kind:x.kind,title:x.title||null,body:x.body||null,value:x.value||null,circle_id:x.circle_id||null}})}});
+    try{await rpc('qr_dash_sequence10_save',{p_token:TOK,p:{code_id:S.code.id,sequence_id:S.editSequenceId||null,slots:S.slots.map(function(x,ix){return{position:ix+1,kind:x.kind,title:x.title||null,body:x.body||null,value:x.value||null,circle_id:x.circle_id||null,guided_question:x.guided_question||null,guided_routes:x.guided_routes||{},form_template:x.form_template||null}})}});
     toast('Sequence 1-10 saved — scanners follow it on their next scan');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}};
   app.querySelectorAll('[data-sequse]').forEach(function(n){n.onclick=async function(){
     try{var r=await rpc('qr_dash_sequence_activate',{p_token:TOK,p_code:S.code.id,p_sequence:n.getAttribute('data-sequse')});
