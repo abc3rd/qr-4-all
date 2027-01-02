@@ -258,39 +258,32 @@ function offerHtml(l){
 }
 function isPaid(){return !!(ME&&ME.limits&&(ME.limits.plan==='paid'||ME.limits.plan==='founder'))}
 function loadFounderCounter(){rpc('qr_founder_status',{}).then(function(s){document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label});document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed'})}).catch(function(){})}
-function showAuth(mode,keepEmail){
+function showAuth(mode){
   el('who').textContent='';
   var signup=mode!=='in';
   app.innerHTML='<div class="hero"><h2>Your QR code. Change where it goes, any time.</h2>'
     +'<p>By Omega UI. Founder access: free, all functions, 3 codes — first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.</p>'
     +'<div class="spec"><div><b>FREE</b><span>Founder · 3 codes</span></div><div><b data-founder-counter>—/100 left</b><span>Founder seats</span></div><div><b>$9.99/mo</b><span>Paid · 10 codes</span></div><div><b>NO APP</b><span>Needed to scan</span></div></div>'
     +'<p class="muted" style="margin-top:12px"><a href="/tools">See every tool</a> · <a href="/r/brad1">Try the live scan demo</a> · <a href="/help">How it works</a></p></div>'
-    +'<div class="tabs"><button type="button" id="tab-up" class="'+(signup?'on':'')+'">Create free account</button><button type="button" id="tab-in" class="'+(!signup?'on':'')+'">Sign in</button></div>'
-    +'<div class="card"><h2>'+(signup?'Claim your founder seat':'Welcome back')+'</h2><form id="a_form">'
+    +'<div class="tabs"><button id="tab-up" class="'+(signup?'on':'')+'">Create free account</button><button id="tab-in" class="'+(!signup?'on':'')+'">Sign in</button></div>'
+    +'<div class="card"><h2>'+(signup?'Claim your founder seat':'Welcome back')+'</h2>'
     +(signup?'<label>Your name</label><input id="a_name" autocomplete="name" placeholder="Your name">':'')
-    +'<label>Email</label><input id="a_email" type="email" autocomplete="email" placeholder="you@example.com" value="'+esc(keepEmail||'')+'">'
+    +'<label>Email</label><input id="a_email" type="email" autocomplete="email" placeholder="you@example.com">'
     +'<label>Password</label><input id="a_pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" placeholder="At least 8 characters">'
-    +'<button type="submit" class="main wide" id="a_go">'+(signup?'Claim founder seat':'Sign in')+'</button></form>'
+    +'<button class="main wide" id="a_go">'+(signup?'Claim founder seat':'Sign in')+'</button>'
     +'<p class="muted"><a href="#" id="a_forgot">Forgot password?</a></p>'
     +'<p class="muted">No card to start. Your first code is created for you — print it once, it never changes. Nobody else sees your dashboard.</p></div>'+offerHtml(null);
   loadFounderCounter();
   el('a_forgot').onclick=async function(e){e.preventDefault();var em=el('a_email').value.trim();if(!em)return toast('Enter your email first',true);
-    try{var resp=await fetch('/api/password-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})});
-      var rr=await resp.json().catch(function(){return null});
-      toast(rr&&rr.message?rr.message:'Reset email is not connected yet — sign in on a device that remembers you, or contact Omega UI support.',!(rr&&rr.ok));
-    }catch(err){toast('Reset email is not connected yet — sign in on a device that remembers you, or contact Omega UI support.',true)}};
-  el('tab-up').onclick=function(){showAuth('up',el('a_email').value.trim())};
-  el('tab-in').onclick=function(){showAuth('in',el('a_email').value.trim())};
-  el(keepEmail?'a_pass':'a_email').focus();
-  el('a_form').onsubmit=async function(e){e.preventDefault();
-    var em=el('a_email').value.trim();
+    try{var rr=await rpc('qr_password_reset_request',{p_email:em});toast(rr.message)}catch(err){toast(err.message,true)}};
+  el('tab-up').onclick=function(){showAuth('up')};
+  el('tab-in').onclick=function(){showAuth('in')};
+  el('a_go').onclick=async function(){
     try{
-      var r=await rpc('qr_auth',{p_email:em,p_password:el('a_pass').value,p_name:signup?el('a_name').value:null,p_signup:signup});
-      if(r.waitlisted){toast(r.message,true);return showAuth('in',em)}
+      var r=await rpc('qr_auth',{p_email:el('a_email').value,p_password:el('a_pass').value,p_name:signup?el('a_name').value:null,p_signup:signup});
+      if(r.waitlisted){toast(r.message,true);return showAuth('in')}
       TOK=r.token;store('qrtok',TOK);ME=r;toast(signup?'Founder seat claimed — welcome':'Signed in');showList();
-    }catch(err){
-      if(signup&&/already has an account/i.test(err.message)){showAuth('in',em);toast('That email already has an account — sign in with your password.',true);return}
-      toast(err.message,true)}
+    }catch(e){toast(e.message,true)}
   };
 }
 async function showList(){
@@ -457,7 +450,9 @@ function renderEdit(){
     h+='<div class="card"><div class="qrid"><small>QR ID</small>'+esc(c.qr_full_id||'—')+'</div><div id="qrbox"><canvas id="qr"></canvas></div>'
       +'<input type="text" id="link" readonly value="'+esc(u)+'">'
       +'<div class="row" style="margin-top:10px"><button id="copy">Copy link</button><button class="main" id="png">Download QR (PNG)</button>'
-      +'<a href="'+esc(u)+'" target="_blank" rel="noopener"><button type="button">Test scan</button></a></div>'
+      +'<button type="button" id="selftest_btn">Test scan — full check</button>'
+      +'<a href="'+esc(u)+'" target="_blank" rel="noopener"><button type="button">Open scan page</button></a></div>'
+      +'<div id="selftest_out"></div>'
       +'<div class="row" style="margin-top:10px;flex-wrap:wrap"><button id="share_native" class="main">Share…</button>'
       +'<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+encodeURIComponent('Scan my MyQR code — one printed QR, change where it goes anytime.')+'&url='+encodeURIComponent(u)+'"><button type="button">Share on X</button></a>'
       +'<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'"><button type="button">Facebook</button></a>'
@@ -564,14 +559,14 @@ function renderEdit(){
     h+='<div class="card"><h2>Sequence 1-10 — fill in the blank</h2><p class="muted">Default 10-step onboarding/teaching sequence is loaded below. Assign each step: destination, message, Purpose, circle, or off. Fill the blank, save, reorder with ↑ ↓. Scanners use it immediately with no setup; their phone keeps their place. Bonus own-QR claim appears after they use the sequence.</p>'
       +'<p class="muted">Welcome · place saved · Purpose · bonus own QR · change destination · sequence · circles · Send · pause · dashboard.</p></div>';
     h+='<div class="card"><label class="radio"><input type="checkbox" id="c_stepconfirm"'+(c.require_step_confirm?' checked':'')+'> Employee process: position advances only when the viewer confirms access (delivered / scanned / viewed / confirmed timestamps per step in People analytics)</label></div>';
-    var SLOT_KINDS={destination:'Destination (web link)',message:'Message page',purpose:'Purpose buttons',circle:'Circle',off:'Off (skip)'};
+    var SLOT_KINDS={destination:'Destination (web link)',message:'Message page',email:'Email an address',sms:'Text a number',call:'Call a number',purpose:'Purpose buttons',circle:'Circle',off:'Off (skip)'};
     (S.slots||[]).forEach(function(x,ix){
       var opts='';for(var k in SLOT_KINDS)opts+='<option value="'+k+'"'+(x.kind===k?' selected':'')+'>'+SLOT_KINDS[k]+'</option>';
       h+='<div class="card"><div class="row"><b>Step '+(ix+1)+' of 10</b><select data-slot="'+ix+'" data-sf="kind" class="grow">'+opts+'</select>'
         +'<button data-slotup="'+ix+'"'+(ix===0?' disabled':'')+'>↑</button><button data-slotdown="'+ix+'"'+(ix===9?' disabled':'')+'>↓</button></div>'
         +'<label>Title</label><input data-slot="'+ix+'" data-sf="title" value="'+esc(x.title||'')+'" placeholder="Welcome">'
         +'<label>Message / teaching text</label><textarea data-slot="'+ix+'" data-sf="body" placeholder="Fill in the blank…">'+esc(x.body||'')+'</textarea>'
-        +'<label>Destination / button link (blank if none)</label><input data-slot="'+ix+'" data-sf="value" value="'+esc(x.value||'')+'" placeholder="https://">'
+        +'<label>'+(x.kind==='email'?'Email address (opens scanner email app)':x.kind==='sms'?'Phone number to text (opens scanner text app)':x.kind==='call'?'Phone number to call':'Destination / button link (blank if none)')+'</label><input data-slot="'+ix+'" data-sf="value" value="'+esc(x.value||'')+'" placeholder="'+(x.kind==='email'?'name@example.com':(x.kind==='sms'||x.kind==='call')?'+12395551234':'https://')+'">'
         +(x.kind==='circle'?('<label>Circle</label><select data-slot="'+ix+'" data-sf="circle_id"><option value="">Pick a circle</option>'+S.circles.map(function(ci){return '<option value="'+ci.id+'"'+(x.circle_id===ci.id?' selected':'')+'>'+esc(ci.name)+'</option>'}).join('')+'</select>'):'')
         +'<label>Guided question (optional — Yes / No / Unsure radio circles under this step; use a Message step)</label><input data-slot="'+ix+'" data-sf="guided_question" value="'+esc(x.guided_question||'')+'" placeholder="Thanks for scanning — do you want the offer?">'
         +['yes','no','unsure'].map(function(ans){var r=(x.guided_routes||{})[ans]||{type:'next'};var rv=r.type==='step'?('step:'+r.position):r.type;var ropts=[['next','Next step'],['end','End here'],['link','Open a link']].concat([1,2,3,4,5,6,7,8,9,10].map(function(n){return ['step:'+n,'Go to step '+n]})).map(function(o){return '<option value="'+o[0]+'"'+(rv===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('');
@@ -698,6 +693,12 @@ app.addEventListener('click',async function(e){setTimeout(captureDraft,50);
   var ss=el('saveslots');if(ss)ss.onclick=async function(){readSlots();
     try{await rpc('qr_dash_sequence10_save',{p_token:TOK,p:{code_id:S.code.id,sequence_id:S.editSequenceId||null,slots:S.slots.map(function(x,ix){return{position:ix+1,kind:x.kind,title:x.title||null,body:x.body||null,value:x.value||null,circle_id:x.circle_id||null,guided_question:x.guided_question||null,guided_routes:x.guided_routes||{},form_template:x.form_template||null}})}});
     clearDraft();toast('Sequence 1-10 saved — scanners follow it on their next scan');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}};
+  var stb=el('selftest_btn');if(stb)stb.onclick=async function(){var out=el('selftest_out');out.innerHTML='<div class="card">Running full check…</div>';
+    try{var r=await rpc('qr_selftest',{p_token:S.token,p_code:S.code.id});
+      out.innerHTML='<div class="card"><h3>'+(r.ok?'✅ Test scan passed':'⚠️ Test scan found a problem')+' — '+esc(r.code)+'</h3>'
+      +(r.checks||[]).map(function(x){return '<p>'+(x.pass?'✅':'❌')+' <b>'+esc(x.name)+'</b> — '+esc(x.detail)+'</p>'}).join('')
+      +'<p class="muted">Read-only simulation: no fake scans added to analytics. Open scan page to walk it yourself.</p></div>';
+    }catch(e){out.innerHTML='<div class="card"><b>Self-test not available yet</b> — '+esc(e.message)+'</div>'}};
   app.querySelectorAll('[data-sequse]').forEach(function(n){n.onclick=async function(){
     try{var r=await rpc('qr_dash_sequence_activate',{p_token:TOK,p_code:S.code.id,p_sequence:n.getAttribute('data-sequse')});
     toast(r.name+' is now running on this code');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}}});
@@ -811,9 +812,8 @@ if(el('histclose'))el('histclose').onclick=function(){el('histdrawer').classList
 TOK=store('qrtok')||null;
 var _qs=new URLSearchParams(location.search);
 if(_qs.get('reset')){showAuth('in');var _rt=_qs.get('reset');
-  app.innerHTML='<div class="card"><h2>Reset password</h2><form id="r_form"><label>New password</label><input id="r_pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="submit" class="main wide" id="r_go">Reset and sign in</button></form></div>';
-  el('r_pass').focus();
-  el('r_form').onsubmit=async function(e){e.preventDefault();try{var rr=await rpc('qr_password_reset',{p_token:_rt,p_password:el('r_pass').value});
+  app.innerHTML='<div class="card"><h2>Reset password</h2><label>New password</label><input id="r_pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button class="main wide" id="r_go">Reset and sign in</button></div>';
+  el('r_go').onclick=async function(){try{var rr=await rpc('qr_password_reset',{p_token:_rt,p_password:el('r_pass').value});
     TOK=rr.token;store('qrtok',TOK);toast(rr.message);history.replaceState(null,'','/dashboard');showList()}catch(e){toast(e.message,true)}};
 }else if(TOK)showList();else showAuth(_qs.get('signin')?'in':'up');
 </script><script>

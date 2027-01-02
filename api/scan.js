@@ -324,7 +324,7 @@ ${out.name ? `<p><b>Welcome back, ${esc(out.name)}.</b> Your place is saved. <a 
       if (s.body) qs.push('body=' + encodeURIComponent(s.body));
       const uri = 'mailto:' + addr + (qs.length ? '?' + qs.join('&') : '');
       return send(res, 200, page(out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || 'Send an email')}</h1>
-<p>Your email app should open with the message ready to send to ${esc(addr)}.</p>
+<p>Your email app should open with the message ready to send to ${esc(addr)}. Nothing is sent until you tap Send in your app.</p>
 <a class="btn" id="go" href="${esc(uri)}">Open my email app</a>
 <script>setTimeout(function(){location.href=document.getElementById('go').href},400)</script>`));
     }
@@ -334,7 +334,7 @@ ${out.name ? `<p><b>Welcome back, ${esc(out.name)}.</b> Your place is saved. <a 
       const uri = s.kind === 'sms' ? `sms:${phone}?&body=${encodeURIComponent(s.body || '')}` : `tel:${phone}`;
       const label = s.kind === 'sms' ? 'Open my text app' : `Call ${esc(s.phone)}`;
       return send(res, 200, page(out.code, `<p class="tag">${hello}${esc(progress)}</p><h1>${esc(s.title || (s.kind === 'sms' ? 'Send a text' : 'Make a call'))}</h1>
-<p>${s.kind === 'sms' ? 'Your text app should open with the message ready to send.' : 'Tap the button to call.'}</p>
+<p>${s.kind === 'sms' ? 'Your text app should open with the message ready — nothing sends until you tap Send.' : 'Tap the button to call.'}</p>
 <a class="btn" id="go" href="${esc(uri)}">${label}</a>
 <script>setTimeout(function(){location.href=document.getElementById('go').href},400)</script>`));
     }
