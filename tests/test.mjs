@@ -321,3 +321,22 @@ const dash8=readFileSync(new URL('../public/dashboard.html',import.meta.url),'ut
 for(const t of ['Guided question','data-gr=','data-gru=','Attach a form','Registration form','Company info form','Guided answers','Form submissions','qr_dash_guided_stats','qr_dash_form_submissions','guided_routes:x.guided_routes'])
   console.assert(dash8.includes(t),'dashboard guided/forms '+t);
 console.log('PASS guided yes/no/unsure paths, form templates, submissions (static)');
+// Sign-in traps fix (2027-01-01): Enter submits, already-account
+// auto-switch keeps email, honest forgot copy, lock expiry reset.
+import { readFileSync } from 'fs';
+const dash = readFileSync(new URL('../public/dashboard.html', import.meta.url), 'utf8');
+console.assert(dash.includes('<form id="a_form">') && dash.includes("el('a_form').onsubmit"), 'auth Enter submits');
+console.assert(dash.includes('<form id="r_form">') && dash.includes("el('r_form').onsubmit"), 'reset Enter submits');
+console.assert(/already has an account[\s\S]{0,120}showAuth\('in',em\)/.test(dash), 'already-account auto-switch keeps email');
+console.assert(dash.includes("fetch('/api/password-reset'"), 'forgot uses sender API');
+console.assert(!dash.includes("rpc('qr_password_reset_request'"), 'forgot no longer claims unsent link');
+const mig = readFileSync(new URL('../supabase/migrations/20270101220000_qr_signin_traps.sql', import.meta.url), 'utf8');
+console.assert(/locked_until <= now\(\)[\s\S]{0,120}failed = 0/.test(mig), 'lock expiry resets failed count');
+console.assert(mig.includes('revoke all on function public.qr_password_reset_issue'), 'reset issue service-only');
+const reset = require('../api/password-reset.js');
+let out2 = { headers: {}, body: '' };
+const res2 = { setHeader: (k, v) => out2.headers[k] = v, end: (b) => out2.body = b || '' };
+delete process.env.SMTP_HOST;
+await reset({ method: 'POST', body: { email: 'a@example.com' } }, res2);
+console.assert(JSON.parse(out2.body).ok === false && /not connected yet/.test(out2.body), 'forgot honest when sender unset');
+console.log('PASS sign-in traps: Enter, auto-switch, honest forgot, lock expiry');
