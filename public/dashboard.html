@@ -14,6 +14,10 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#07080a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MyQR">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="MyQR by Omega UI">
 <meta property="og:locale" content="en_US">
@@ -105,39 +109,61 @@
 #histdrawer.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
 #histdrawer button{min-height:44px;margin:4px 4px 4px 0}
 .histitem{border:1px solid var(--line,#333);border-radius:10px;padding:10px;margin:10px 0}
+
+/* Overhaul 2027-01-01: sleek technical, less clutter, progressive disclosure */
+:root{--radius:14px}
+body{letter-spacing:.01em}
+.topbar{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg,#07080a) 82%,transparent);border-bottom:1px solid var(--line,#262a33)}
+.sysnav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.sysnav a{padding:9px 12px;border-radius:999px;text-decoration:none;min-height:20px}
+.sysnav a:hover,.sysnav a[aria-current]{background:#1a1d24;outline:1px solid #2c303c}
+.narrow{max-width:760px;margin:0 auto;padding:0 16px}
+.card{border-radius:var(--radius);padding:20px;margin:16px 0;box-shadow:0 10px 34px rgba(0,0,0,.28)}
+.card h2{font-size:19px;letter-spacing:.01em;margin-top:0}
+button,.btn{min-height:48px;border-radius:11px;padding:10px 16px}
+input,select,textarea{min-height:48px;border-radius:11px;font-size:16px}
+details{border-top:1px solid var(--line,#262a33);padding:12px 2px}
+details summary{cursor:pointer;font-weight:650;min-height:32px;padding:6px 0}
+details.panel{border:1px solid var(--line,#262a33);border-radius:var(--radius);padding:4px 18px;margin:14px 0;background:var(--panel,#101216)}
+details.panel>summary{font-size:17px;padding:14px 0;list-style:none}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::after{content:"＋";float:right;color:#ff00ff}
+details.panel[open]>summary::after{content:"－"}
+.toolgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+@media(max-width:640px){.card{padding:16px}.sysnav a{padding:8px 10px;font-size:14px}.narrow{padding:0 12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">MyQR <span>Dynamic QR</span><small>powered by TyRQ · Omega UI</small></span></a>
-<nav class="sysnav" aria-label="MyQR"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">Omega UI</a><span id="who" class="who"></span></nav></header>
+<nav class="sysnav" aria-label="MyQR"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="#kb">Knowledge</a><a href="#skills">Skills</a><a href="#connections">Connections</a><a href="https://omegaui.com">Omega UI</a><span id="who" class="who"></span></nav></header>
 <aside id="histdrawer" aria-label="History"><div class="row" style="justify-content:space-between"><h2 style="margin:0">History</h2><button id="histclose">Close</button></div><div id="histbody"><p class="muted">Sequences you created and the QR codes using them. Reuse as-is, duplicate, or edit.</p></div></aside>
 <main id="app" class="narrow"><p class="muted">Loading…</p></main>
-<section id="kb" class="narrow" aria-label="Knowledge base"><div class="card"><h2>Knowledge Base</h2>
+<section id="kb" class="narrow" aria-label="Knowledge base"><details class="panel"><summary>Knowledge Base</summary><div>
 <details><summary>How does a MyQR sequence work?</summary><p class="muted">One printed code. Each scan advances the person to the next step — or follows the Yes / No / Unsure guided path you set. No app needed to scan.</p></details>
 <details><summary>Can I change where my code goes?</summary><p class="muted">Yes. Change the destination, Purpose buttons, or active sequence in this dashboard. The printed code never changes.</p></details>
 <details><summary>What if a code is copied?</summary><p class="muted">Pause the code and every copy stops working. Resume when you are ready.</p></details>
 <details><summary>How many codes are free?</summary><p class="muted">Founder access: all functions, 3 codes, first 100 seats. Given freely today.</p></details>
-<p class="muted"><a href="/help">Full help</a> · <a href="/privacy">Privacy</a></p></div></section>
-<section id="skills" class="narrow" aria-label="Skills"><div class="card"><h2>Skills</h2><p class="muted">Built-in working rules for this workspace. Toggles save on this device.</p>
+<p class="muted"><a href="/help">Full help</a> · <a href="/privacy">Privacy</a></p></div></details></section>
+<section id="skills" class="narrow" aria-label="Skills"><details class="panel"><summary>Skills</summary><div><p class="muted">Built-in working rules for this workspace. Toggles save on this device.</p>
 <label class="row"><input type="checkbox" data-skill="matt-pollock-clarity" checked> <b>Matt Pollock Clarity</b><span class="muted">informing is not instructing · verify before claiming · one change at a time</span></label>
 <label class="row"><input type="checkbox" data-skill="result-first" checked> <b>Result-first scanning</b><span class="muted">scanner gets the result before any setup</span></label>
 <label class="row"><input type="checkbox" data-skill="guided-paths" checked> <b>Guided paths</b><span class="muted">Yes / No / Unsure routing per step</span></label>
-<label class="row"><input type="checkbox" data-skill="qr-registry" checked> <b>QR Registry</b><span class="muted">every code numbered, logged, searchable</span></label></div></section>
-<section id="connections" class="narrow" aria-label="Connections"><div class="card"><h2>Connections</h2><p class="muted">Sign in to connect. Status is honest — nothing shows connected until it is.</p>
+<label class="row"><input type="checkbox" data-skill="qr-registry" checked> <b>QR Registry</b><span class="muted">every code numbered, logged, searchable</span></label></div></details></section>
+<section id="connections" class="narrow" aria-label="Connections"><details class="panel"><summary>Connections</summary><div><p class="muted">Sign in to connect. Status is honest — nothing shows connected until it is.</p>
 <div class="row"><b>Dropbox folder</b><span class="muted">QR Registry lives in /QR Registry/</span><button disabled title="Connect Dropbox in Team Room settings">Sign in — in Team Room</button></div>
 <div class="row"><b>Legendary Leads</b><span class="muted">Not connected</span><button disabled>Sign in — coming</button></div>
 <div class="row"><b>Google Analytics</b><span class="muted">Connected · external traffic only, internal guard on</span></div>
 <div class="row"><b>Team Room</b><span class="muted">Connectors panel: email, apps, Stripe, Twilio</span><a class="btn" href="https://app.omegaui.com/login">Sign in</a></div>
-</div></section>
+</div></details></section>
 <script>document.querySelectorAll('[data-skill]').forEach(function(c){var k='myqr-skill-'+c.dataset.skill;try{var v=localStorage.getItem(k);if(v!==null)c.checked=v==='1';c.addEventListener('change',function(){localStorage.setItem(k,c.checked?'1':'0')})}catch(e){}});</script>
 <footer class="sysfoot"><div class="in">
-<h2>MyQR system — every tool, one place</h2>
-<div class="toolgrid">
+<details class="panel"><summary>MyQR system — every tool, one place</summary><div class="toolgrid">
 <a class="tool" href="/dashboard"><b>Dashboard <span class="st live">Live</span></b><p>Your code, destination, steps, people and scan count. Sign in or create a free account.</p></a>
 <a class="tool" href="/r/brad1"><b>Live scan demo <span class="st live">Live</span></b><p>Scan path in action: first scan joins with name + contact choice, yes/no setup, then the destination.</p></a>
 <a class="tool" href="/tools"><b>Send inbox + alerts <span class="st live">Live</span></b><p>Message scanners back through their QR inbox. Owner is alerted on a first new-person scan.</p></a>
 <div class="tool"><b>Glasses QR router <span class="st prog">In progress</span></b><p>Ray-Ban Meta companion: scan a code on cue, hear where it goes. Hardware testing, not downloadable yet.</p></div>
 <div class="tool"><b>Paid plans <span class="st soon">Coming soon</span></b><p>$9.99/mo — 10 codes, custom names, full analytics, all access. Extra codes $2.50/mo each.</p></div>
 <a class="tool" href="https://demo.omegaui.com"><b>Glytch demo <span class="st live">Live</span></b><p>Omega UI voice demo — four hours for everybody, voice after you tap yes.</p></a>
-</div>
+</div></details>
 <div class="legal"><span>MyQR Dynamic QR · powered by the TyRQ tool by Omega UI</span><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div>
 </div></footer>
 <div id="draftbar" role="status"></div><div id="toast"></div>
@@ -824,4 +850,5 @@ fetch('/api/config').then(function(r){return r.json()}).then(function(c){
   document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed';});
 }).catch(function(){});
 </script>
+<script src="/pwa.js" defer></script>
 </body></html>
