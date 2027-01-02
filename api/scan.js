@@ -151,8 +151,21 @@ module.exports = async (req, res) => {
     const contactType = b.contact_type === 'phone' ? 'phone' : 'email';
     const contact = validContact(contactType, b.contact);
     let out;
+    // Named-sequence frequency gate (Brad 2027-01-01): daily/weekly hold
+    // the current step, date_range rests outside its dates, rotate takes
+    // the next step for everybody. Plain scans only — Purpose choice,
+    // claim, and setup always go straight to qr_scan_v3 result-first.
+    // Tolerant before the migration is applied.
+    if (!post || (!b.scan_path && !b.claim && !b.setup && !b.name)) {
+      try {
+        const gate = await rpc('qr_sequence_frequency_gate', { p_slug: slug, p_device: device });
+        if (gate && gate.hold) out = gate;
+      } catch (e) {
+        if (!/qr_sequence_frequency_gate|PGRST202|Could not find the function/i.test(String(e && e.message || e))) console.error('frequency gate', e);
+      }
+    }
     try {
-      out = await rpc('qr_scan_v3', {
+      if (!out) out = await rpc('qr_scan_v3', {
         p_slug: slug, p_device: device,
         p_name: b.name ? String(b.name) : null,
         p_tag: b.tag ? String(b.tag) : null,

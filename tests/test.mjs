@@ -284,3 +284,26 @@ for(const t of ['account_user_id','qr_return_status','qr_password_reset_request'
 console.assert(dash6.includes('a_forgot')&&dash6.includes('qr_password_reset'),'dashboard forgot/reset');
 console.assert(scan6.includes('Welcome back')&&scan6.includes('signin=1'),'return scan recognition + sign-in path');
 console.log('PASS standard account persistence, return recognition, reset (static)');
+
+// Named sequences + frequency (Brad 2027-01-01 21:27, static).
+const nsMig=readFileSync(new URL('../supabase/migrations/20270101213000_qr_named_sequences.sql',import.meta.url),'utf8');
+for(const t of ['qr_sequences','active_sequence_id','Sequence One','qr_dash_sequences','qr_dash_sequence_save','qr_dash_sequence_activate','qr_sequence_frequency_gate','every_scan','daily','weekly','date_range','rotate','duplicate_of','sequence_last_advanced_at'])
+  console.assert(nsMig.includes(t),'named sequences object '+t);
+console.assert(nsMig.includes("set code_id = null")&&nsMig.includes("set code_id = p_code"),'quick select swaps active slots onto code');
+const dash7=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+for(const t of ['Sequences — name it, pick it, run it','Use on this code','data-sequse','data-seqedit','data-seqdup','seq_create','seq_save_meta','Frequency — how often it runs','Every scan — next step each scan'])
+  console.assert(dash7.includes(t),'dashboard named sequences '+t);
+const scan7=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
+console.assert(scan7.includes('qr_sequence_frequency_gate')&&scan7.includes('gate.hold'),'scan frequency gate wired, tolerant pre-migration');
+console.log('PASS named sequences, quick select, frequency gate (static)');
+for(const t of ['share_native','Share on X','facebook.com/sharer','linkedin.com/sharing','wa.me','pinterest.com/pin/create','og:image','twitter:card','/favicon.svg','apple-touch-icon'])
+  console.assert(dash7.includes(t),'share/favicon '+t);
+console.log('PASS favicon, OG/Twitter meta, share buttons (static)');
+for(const t of ['qr_full_id','BRAC20270101213700001','qr_assign_full_id','qr_dash_registry','lpad(new.qr_number::text, 5'])
+  console.assert(nsMig.includes(t),'qr id standard '+t);
+for(const t of ['qr_full_id','registry_csv','hurricane spin','Download QR registry'])
+  console.assert(dash7.includes(t),'dashboard qr id/share '+t);
+const css7=readFileSync(new URL('../public/tyrq.css',import.meta.url),'utf8');
+for(const t of ['hurricane-spin','prefers-reduced-motion','max-width:640px','position:fixed','min-height:56px','overflow-x:hidden'])
+  console.assert(css7.includes(t),'mobile/hurricane css '+t);
+console.log('PASS QR ID standard, mobile revamp, hurricane, registry (static)');
