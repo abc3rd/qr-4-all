@@ -1,4 +1,4 @@
-# MyQR by Omega UI — qr.omegaui.com
+# MyQR by Omega UI
 User-agent: *
 Allow: /
 Disallow: /admin
@@ -7,4 +7,4 @@ Disallow: /r/
 Disallow: /s/
 Disallow: /f/
 
-Sitemap: https://qr.omegaui.com/sitemap.xml
+Sitemap: https://myqr.omegaui.com/sitemap.xml

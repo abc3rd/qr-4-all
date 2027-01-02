@@ -4,6 +4,8 @@
 <title>MyQR Dynamic QR — Founder Access, 3 Codes Free by Omega UI</title>
 <meta name="description" content="MyQR by Omega UI: founder access free: all functions, 3 codes, first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<meta name="keywords" content="dynamic QR code, QR inventory, QR sequence, guided QR path, local business QR, MyQR, Omega UI">
+<meta name="author" content="Omega UI">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://myqr.omegaui.com/dashboard">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -101,6 +103,24 @@
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">MyQR <span>Dynamic QR</span><small>powered by TyRQ · Omega UI</small></span></a>
 <nav class="sysnav" aria-label="MyQR"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">Omega UI</a><span id="who" class="who"></span></nav></header>
 <main id="app" class="narrow"><p class="muted">Loading…</p></main>
+<section id="kb" class="narrow" aria-label="Knowledge base"><div class="card"><h2>Knowledge Base</h2>
+<details><summary>How does a MyQR sequence work?</summary><p class="muted">One printed code. Each scan advances the person to the next step — or follows the Yes / No / Unsure guided path you set. No app needed to scan.</p></details>
+<details><summary>Can I change where my code goes?</summary><p class="muted">Yes. Change the destination, Purpose buttons, or active sequence in this dashboard. The printed code never changes.</p></details>
+<details><summary>What if a code is copied?</summary><p class="muted">Pause the code and every copy stops working. Resume when you are ready.</p></details>
+<details><summary>How many codes are free?</summary><p class="muted">Founder access: all functions, 3 codes, first 100 seats. Given freely today.</p></details>
+<p class="muted"><a href="/help">Full help</a> · <a href="/privacy">Privacy</a></p></div></section>
+<section id="skills" class="narrow" aria-label="Skills"><div class="card"><h2>Skills</h2><p class="muted">Built-in working rules for this workspace. Toggles save on this device.</p>
+<label class="row"><input type="checkbox" data-skill="matt-pollock-clarity" checked> <b>Matt Pollock Clarity</b><span class="muted">informing is not instructing · verify before claiming · one change at a time</span></label>
+<label class="row"><input type="checkbox" data-skill="result-first" checked> <b>Result-first scanning</b><span class="muted">scanner gets the result before any setup</span></label>
+<label class="row"><input type="checkbox" data-skill="guided-paths" checked> <b>Guided paths</b><span class="muted">Yes / No / Unsure routing per step</span></label>
+<label class="row"><input type="checkbox" data-skill="qr-registry" checked> <b>QR Registry</b><span class="muted">every code numbered, logged, searchable</span></label></div></section>
+<section id="connections" class="narrow" aria-label="Connections"><div class="card"><h2>Connections</h2><p class="muted">Sign in to connect. Status is honest — nothing shows connected until it is.</p>
+<div class="row"><b>Dropbox folder</b><span class="muted">QR Registry lives in /QR Registry/</span><button disabled title="Connect Dropbox in Team Room settings">Sign in — in Team Room</button></div>
+<div class="row"><b>Legendary Leads</b><span class="muted">Not connected</span><button disabled>Sign in — coming</button></div>
+<div class="row"><b>Google Analytics</b><span class="muted">Connected · external traffic only, internal guard on</span></div>
+<div class="row"><b>Team Room</b><span class="muted">Connectors panel: email, apps, Stripe, Twilio</span><a class="btn" href="https://app.omegaui.com/login">Sign in</a></div>
+</div></section>
+<script>document.querySelectorAll('[data-skill]').forEach(function(c){var k='myqr-skill-'+c.dataset.skill;try{var v=localStorage.getItem(k);if(v!==null)c.checked=v==='1';c.addEventListener('change',function(){localStorage.setItem(k,c.checked?'1':'0')})}catch(e){}});</script>
 <footer class="sysfoot"><div class="in">
 <h2>MyQR system — every tool, one place</h2>
 <div class="toolgrid">
@@ -141,39 +161,32 @@ function offerHtml(l){
 }
 function isPaid(){return !!(ME&&ME.limits&&(ME.limits.plan==='paid'||ME.limits.plan==='founder'))}
 function loadFounderCounter(){rpc('qr_founder_status',{}).then(function(s){document.querySelectorAll('[data-founder-counter]').forEach(function(n){n.textContent=s.label});document.querySelectorAll('[data-founder-claimed]').forEach(function(n){n.textContent=s.claimed+' of 100 founder seats claimed'})}).catch(function(){})}
-function showAuth(mode,keepEmail){
+function showAuth(mode){
   el('who').textContent='';
   var signup=mode!=='in';
   app.innerHTML='<div class="hero"><h2>Your QR code. Change where it goes, any time.</h2>'
     +'<p>By Omega UI. Founder access: free, all functions, 3 codes — first 100 seats only. Paid $9.99/mo: 10 codes, all access, coming soon.</p>'
     +'<div class="spec"><div><b>FREE</b><span>Founder · 3 codes</span></div><div><b data-founder-counter>—/100 left</b><span>Founder seats</span></div><div><b>$9.99/mo</b><span>Paid · 10 codes</span></div><div><b>NO APP</b><span>Needed to scan</span></div></div>'
     +'<p class="muted" style="margin-top:12px"><a href="/tools">See every tool</a> · <a href="/r/brad1">Try the live scan demo</a> · <a href="/help">How it works</a></p></div>'
-    +'<div class="tabs"><button type="button" id="tab-up" class="'+(signup?'on':'')+'">Create free account</button><button type="button" id="tab-in" class="'+(!signup?'on':'')+'">Sign in</button></div>'
-    +'<div class="card"><h2>'+(signup?'Claim your founder seat':'Welcome back')+'</h2><form id="a_form">'
+    +'<div class="tabs"><button id="tab-up" class="'+(signup?'on':'')+'">Create free account</button><button id="tab-in" class="'+(!signup?'on':'')+'">Sign in</button></div>'
+    +'<div class="card"><h2>'+(signup?'Claim your founder seat':'Welcome back')+'</h2>'
     +(signup?'<label>Your name</label><input id="a_name" autocomplete="name" placeholder="Your name">':'')
-    +'<label>Email</label><input id="a_email" type="email" autocomplete="email" placeholder="you@example.com" value="'+esc(keepEmail||'')+'">'
+    +'<label>Email</label><input id="a_email" type="email" autocomplete="email" placeholder="you@example.com">'
     +'<label>Password</label><input id="a_pass" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" placeholder="At least 8 characters">'
-    +'<button type="submit" class="main wide" id="a_go">'+(signup?'Claim founder seat':'Sign in')+'</button></form>'
+    +'<button class="main wide" id="a_go">'+(signup?'Claim founder seat':'Sign in')+'</button>'
     +'<p class="muted"><a href="#" id="a_forgot">Forgot password?</a></p>'
     +'<p class="muted">No card to start. Your first code is created for you — print it once, it never changes. Nobody else sees your dashboard.</p></div>'+offerHtml(null);
   loadFounderCounter();
   el('a_forgot').onclick=async function(e){e.preventDefault();var em=el('a_email').value.trim();if(!em)return toast('Enter your email first',true);
-    try{var resp=await fetch('/api/password-reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})});
-      var rr=await resp.json().catch(function(){return null});
-      toast(rr&&rr.message?rr.message:'Reset email is not connected yet — sign in on a device that remembers you, or contact Omega UI support.',!(rr&&rr.ok));
-    }catch(err){toast('Reset email is not connected yet — sign in on a device that remembers you, or contact Omega UI support.',true)}};
-  el('tab-up').onclick=function(){showAuth('up',el('a_email').value.trim())};
-  el('tab-in').onclick=function(){showAuth('in',el('a_email').value.trim())};
-  el(keepEmail?'a_pass':'a_email').focus();
-  el('a_form').onsubmit=async function(e){e.preventDefault();
-    var em=el('a_email').value.trim();
+    try{var rr=await rpc('qr_password_reset_request',{p_email:em});toast(rr.message)}catch(err){toast(err.message,true)}};
+  el('tab-up').onclick=function(){showAuth('up')};
+  el('tab-in').onclick=function(){showAuth('in')};
+  el('a_go').onclick=async function(){
     try{
-      var r=await rpc('qr_auth',{p_email:em,p_password:el('a_pass').value,p_name:signup?el('a_name').value:null,p_signup:signup});
-      if(r.waitlisted){toast(r.message,true);return showAuth('in',em)}
+      var r=await rpc('qr_auth',{p_email:el('a_email').value,p_password:el('a_pass').value,p_name:signup?el('a_name').value:null,p_signup:signup});
+      if(r.waitlisted){toast(r.message,true);return showAuth('in')}
       TOK=r.token;store('qrtok',TOK);ME=r;toast(signup?'Founder seat claimed — welcome':'Signed in');showList();
-    }catch(err){
-      if(signup&&/already has an account/i.test(err.message)){showAuth('in',em);toast('That email already has an account — sign in with your password.',true);return}
-      toast(err.message,true)}
+    }catch(e){toast(e.message,true)}
   };
 }
 async function showList(){
@@ -686,9 +699,8 @@ setInterval(async function(){if(!TOK||!ME)return;try{var al=await rpc('qr_dash_a
 TOK=store('qrtok')||null;
 var _qs=new URLSearchParams(location.search);
 if(_qs.get('reset')){showAuth('in');var _rt=_qs.get('reset');
-  app.innerHTML='<div class="card"><h2>Reset password</h2><form id="r_form"><label>New password</label><input id="r_pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button type="submit" class="main wide" id="r_go">Reset and sign in</button></form></div>';
-  el('r_pass').focus();
-  el('r_form').onsubmit=async function(e){e.preventDefault();try{var rr=await rpc('qr_password_reset',{p_token:_rt,p_password:el('r_pass').value});
+  app.innerHTML='<div class="card"><h2>Reset password</h2><label>New password</label><input id="r_pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><button class="main wide" id="r_go">Reset and sign in</button></div>';
+  el('r_go').onclick=async function(){try{var rr=await rpc('qr_password_reset',{p_token:_rt,p_password:el('r_pass').value});
     TOK=rr.token;store('qrtok',TOK);toast(rr.message);history.replaceState(null,'','/dashboard');showList()}catch(e){toast(e.message,true)}};
 }else if(TOK)showList();else showAuth(_qs.get('signin')?'in':'up');
 </script><script>
