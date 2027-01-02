@@ -314,8 +314,8 @@ begin
   if p.id is not null and p.last_step is not null
      and p.sequence_seen_id = q.id
      and p.sequence_last_advanced_at is not null
-     and p.sequence_last_advanced_at > now() - case q.frequency
-           when 'daily' then interval '1 day' else interval '7 days' end then
+     and p.sequence_last_advanced_at > now() - (case q.frequency
+           when 'daily' then interval '1 day' else interval '7 days' end) then
     pos := least(p.last_step, total);
     select * into slot from public.qr_sequence_slots
      where sequence_id = q.id and kind <> 'off' order by position offset pos - 1 limit 1;
