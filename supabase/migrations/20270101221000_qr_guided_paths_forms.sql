@@ -203,7 +203,7 @@ begin
     v := btrim(coalesce(p_data->>(f->>'key'),''));
     if (f->>'required')::boolean and v = '' then
       raise exception '% is required', f->>'label'; end if;
-    if length(v) > case when f->>'type'='textarea' then 1000 else 200 end then
+    if length(v) > (case when f->>'type'='textarea' then 1000 else 200 end) then
       raise exception '% is too long', f->>'label'; end if;
     if f->>'type' = 'email' and v <> '' and v !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
       raise exception 'Enter a valid email address'; end if;
