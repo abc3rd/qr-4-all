@@ -307,3 +307,17 @@ const css7=readFileSync(new URL('../public/tyrq.css',import.meta.url),'utf8');
 for(const t of ['hurricane-spin','prefers-reduced-motion','max-width:640px','position:fixed','min-height:56px','overflow-x:hidden'])
   console.assert(css7.includes(t),'mobile/hurricane css '+t);
 console.log('PASS QR ID standard, mobile revamp, hurricane, registry (static)');
+
+// Guided Yes/No/Unsure paths + form-builder step forms (Brad 2027-01-01 21:56, static).
+const gpMig=readFileSync(new URL('../supabase/migrations/20270101221000_qr_guided_paths_forms.sql',import.meta.url),'utf8');
+for(const t of ['guided_question','guided_routes','form_template','qr_guided_answers','qr_form_submissions','qr_guided_for_step','qr_guided_answer','qr_form_submit','qr_form_fields','qr_dash_guided_stats','qr_dash_form_submissions',"'registration','personal','company'",'consent_wording'])
+  console.assert(gpMig.includes(t),'guided/forms object '+t);
+console.assert(gpMig.includes("answer in ('yes','no','unsure')"),'yes/no/unsure answers');
+console.assert(gpMig.includes("route_type in ('next','step','end','link')"),'route types next/step/end/link');
+const scan8=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
+for(const t of ['qr_guided_for_step','qr_guided_answer','qr_form_submit','type="radio" name="guided_answer"','Unsure','min-height:56px','form_consent','Never enter passwords'])
+  console.assert(scan8.includes(t),'scan guided/forms '+t);
+const dash8=readFileSync(new URL('../public/dashboard.html',import.meta.url),'utf8');
+for(const t of ['Guided question','data-gr=','data-gru=','Attach a form','Registration form','Company info form','Guided answers','Form submissions','qr_dash_guided_stats','qr_dash_form_submissions','guided_routes:x.guided_routes'])
+  console.assert(dash8.includes(t),'dashboard guided/forms '+t);
+console.log('PASS guided yes/no/unsure paths, form templates, submissions (static)');
