@@ -346,3 +346,113 @@ grant execute on function public.qr_dash_sequence_save(text,jsonb) to anon, auth
 grant execute on function public.qr_dash_sequence_activate(text,uuid,uuid) to anon, authenticated;
 grant execute on function public.qr_dash_sequence10(text,uuid,uuid) to anon, authenticated;
 grant execute on function public.qr_sequence_frequency_gate(text,uuid) to anon, authenticated;
+
+-- QR ID standard (Brad 2027-01-01, final): 4-letter entity + YYYYMMDD +
+-- HHMM (24h print time) + 5-digit sequential, no dashes, no purpose,
+-- no personal name. Example BRAC20270101213700001 (21 chars). Sequential
+-- grows past 5 digits later. Stable per code, unique, printed on card.
+alter table public.qr_codes
+  add column if not exists qr_entity_code text,
+  add column if not exists qr_number int,
+  add column if not exists qr_printed_at timestamptz,
+  add column if not exists qr_full_id text;
+create unique index if not exists qr_codes_full_id on public.qr_codes(qr_full_id)
+  where qr_full_id is not null;
+create unique index if not exists qr_codes_sandbox_number
+  on public.qr_codes(sandbox_id, qr_number)
+  where sandbox_id is not null and qr_number is not null;
+
+create or replace function public.qr_entity_letters(p_sandbox uuid, p_name text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare v text;
+begin
+  select display_name into v from public.qr_sandboxes where id = p_sandbox;
+  v := upper(regexp_replace(coalesce(v, p_name, 'MYQR'), '[^A-Za-z]', '', 'g'));
+  if length(v) < 4 then v := v || 'MYQR'; end if;
+  return left(v, 4);
+end $$;
+
+create or replace function public.qr_assign_full_id()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.qr_full_id is not null then return new; end if;
+  new.qr_entity_code := coalesce(new.qr_entity_code,
+    public.qr_entity_letters(new.sandbox_id, new.name));
+  new.qr_printed_at := coalesce(new.qr_printed_at, now());
+  if new.qr_number is null then
+    select coalesce(max(qr_number), 0) + 1 into new.qr_number
+      from public.qr_codes
+     where sandbox_id is not distinct from new.sandbox_id;
+  end if;
+  new.qr_full_id := new.qr_entity_code
+    || to_char(new.qr_printed_at at time zone 'America/New_York', 'YYYYMMDDHH24MI')
+    || lpad(new.qr_number::text, 5, '0');
+  return new;
+end $$;
+drop trigger if exists qr_codes_assign_full_id on public.qr_codes;
+create trigger qr_codes_assign_full_id before insert on public.qr_codes
+  for each row execute function public.qr_assign_full_id();
+
+-- Backfill in created order per sandbox. brad1 is QR code 1:
+-- BRAC20270101213700001, printed 2027-01-01 21:37 ET, name off card.
+do $$
+declare c record; n int;
+begin
+  update public.qr_codes
+     set qr_entity_code = 'BRAC', qr_number = 1,
+         qr_printed_at = timestamptz '2027-01-01 21:37:00-05',
+         qr_full_id = 'BRAC20270101213700001'
+   where slug = 'brad1' and qr_full_id is null;
+  for c in select * from public.qr_codes where qr_full_id is null
+            order by sandbox_id nulls last, created_at, slug loop
+    select coalesce(max(qr_number), 0) + 1 into n from public.qr_codes
+     where sandbox_id is not distinct from c.sandbox_id;
+    update public.qr_codes
+       set qr_entity_code = public.qr_entity_letters(c.sandbox_id, c.name),
+           qr_number = n,
+           qr_printed_at = coalesce(qr_printed_at, created_at),
+           qr_full_id = public.qr_entity_letters(c.sandbox_id, c.name)
+             || to_char(coalesce(qr_printed_at, created_at)
+                          at time zone 'America/New_York', 'YYYYMMDDHH24MI')
+             || lpad(n::text, 5, '0')
+     where id = c.id;
+  end loop;
+end $$;
+
+-- Dashboard list carries QR ID + link together (number/link/code trio).
+create or replace function public.qr_dash_list(p_token text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare u public.qr_users := public.qr_session_user(p_token);
+begin
+  return coalesce((select jsonb_agg(x order by x->>'qr_full_id') from (
+    select jsonb_build_object('id',c.id,'slug',c.slug,'name',c.name,'mode',c.mode,'paused',c.paused,
+      'ask_name',c.ask_name,'created_at',c.created_at,
+      'qr_full_id',c.qr_full_id,'qr_number',c.qr_number,'qr_entity_code',c.qr_entity_code,
+      'active_sequence_id',c.active_sequence_id,
+      'steps',(select count(*) from public.qr_steps s where s.code_id=c.id),
+      'people',(select count(*) from public.qr_people p where p.code_id=c.id),
+      'scans',(select count(*) from public.qr_scans n where n.code_id=c.id),
+      'destination',(select s.url from public.qr_steps s where s.code_id=c.id and s.kind='link' order by s.position limit 1)) as x
+    from public.qr_codes c where c.sandbox_id = u.sandbox_id) t), '[]'::jsonb);
+end $$;
+
+-- Registry export: one line per account/code, no secrets. The app cannot
+-- write Dropbox directly; dashboard exports CSV, team registry lives in
+-- Dropbox /QR Registry/ (index CSV + XLSX, filename = full QR ID).
+create or replace function public.qr_dash_registry(p_token text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare u public.qr_users := public.qr_session_user(p_token);
+begin
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'qr_id', c.qr_full_id, 'entity', c.qr_entity_code, 'number', c.qr_number,
+      'account', u.email, 'slug', c.slug,
+      'link', 'https://myqr.omegaui.com/r/' || c.slug,
+      'sequence', q.name, 'frequency', q.frequency,
+      'status', case when c.paused then 'paused' else 'active' end,
+      'printed_at', c.qr_printed_at, 'created_at', c.created_at)
+    order by c.qr_full_id)
+    from public.qr_codes c
+    left join public.qr_sequences q on q.id = c.active_sequence_id
+    where c.sandbox_id = u.sandbox_id), '[]'::jsonb);
+end $$;
+grant execute on function public.qr_dash_registry(text) to anon, authenticated;

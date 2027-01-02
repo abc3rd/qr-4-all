@@ -170,7 +170,7 @@ function showAuth(mode){
   };
 }
 async function showList(){
-  app.innerHTML='<p class="muted">Loading your dashboard…</p>';
+  app.innerHTML='<p class="muted"><span class="hurricane spin" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"><path d="M50 50 m0-6 a6 6 0 1 1-6 6"/><path d="M50 44 C62 30 78 28 90 38 C76 40 66 46 58 56"/><path d="M56 50 C70 62 72 78 62 90 C60 76 54 66 44 58"/><path d="M50 56 C38 70 22 72 10 62 C24 60 34 54 42 44"/></svg></span> Loading your dashboard…</p>';
   var list;
   try{
     ME=await rpc('qr_me',{p_token:TOK});
@@ -189,7 +189,7 @@ async function showList(){
   h+=offerHtml(ME.limits);
   if(!list.length)h+='<div class="card"><h2>No codes yet</h2><p class="muted">Press <b>+ New code</b> — your assigned name is created for you. Set where it goes, download the QR, print it once.</p></div>';
   list.forEach(function(c){
-    h+='<div class="card codeitem" data-id="'+c.id+'"><div><b>'+esc(c.name)+'</b> '+(c.paused?'<span class="pill off">Paused</span>':'')
+    h+='<div class="card codeitem" data-id="'+c.id+'"><div><div class="qrid"><small>QR ID</small>'+esc(c.qr_full_id||'—')+'</div><b>'+esc(c.name)+'</b> '+(c.paused?'<span class="pill off">Paused</span>':'')
       +'<div class="muted">myqr.omegaui.com/r/'+esc(c.slug)+' · '+c.steps+' steps · '+c.people+' people · '+c.scans+' scans</div>'
       +(c.destination?'<div class="muted">→ '+esc(c.destination)+'</div>':'')
       +'</div><span class="pill">Open ›</span></div>';
@@ -204,7 +204,7 @@ async function showList(){
   Array.prototype.forEach.call(app.querySelectorAll('.codeitem'),function(n){n.onclick=function(){openCode(n.getAttribute('data-id'))}});
 }
 async function openCode(id,tab){
-  app.innerHTML='<p class="muted">Loading…</p>';
+  app.innerHTML='<p class="muted"><span class="hurricane spin" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"><path d="M50 50 m0-6 a6 6 0 1 1-6 6"/><path d="M50 44 C62 30 78 28 90 38 C76 40 66 46 58 56"/><path d="M56 50 C70 62 72 78 62 90 C60 76 54 66 44 58"/><path d="M50 56 C38 70 22 72 10 62 C24 60 34 54 42 44"/></svg></span> Loading…</p>';
   try{
     var d=await rpc('qr_dash_get',{p_token:TOK,p_id:id});
     if(!d){toast('That code no longer exists',true);return showList()}
@@ -325,10 +325,17 @@ function renderEdit(){
     +'<button data-tab="scans" class="'+(S.tab==='scans'?'on':'')+'"'+(isNew?' disabled':'')+'>Scans & people</button></div>';
   if(S.tab==='code'&&!isNew){
     var u=scanUrl(c.slug);
-    h+='<div class="card"><div id="qrbox"><canvas id="qr"></canvas></div>'
+    h+='<div class="card"><div class="qrid"><small>QR ID</small>'+esc(c.qr_full_id||'—')+'</div><div id="qrbox"><canvas id="qr"></canvas></div>'
       +'<input type="text" id="link" readonly value="'+esc(u)+'">'
       +'<div class="row" style="margin-top:10px"><button id="copy">Copy link</button><button class="main" id="png">Download QR (PNG)</button>'
       +'<a href="'+esc(u)+'" target="_blank" rel="noopener"><button type="button">Test scan</button></a></div>'
+      +'<div class="row" style="margin-top:10px;flex-wrap:wrap"><button id="share_native" class="main">Share…</button>'
+      +'<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+encodeURIComponent('Scan my MyQR code — one printed QR, change where it goes anytime.')+'&url='+encodeURIComponent(u)+'"><button type="button">Share on X</button></a>'
+      +'<a target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(u)+'"><button type="button">Facebook</button></a>'
+      +'<a target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url='+encodeURIComponent(u)+'"><button type="button">LinkedIn</button></a>'
+      +'<a target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent('Scan my MyQR code: '+u)+'"><button type="button">WhatsApp</button></a>'
+      +'<a target="_blank" rel="noopener" href="https://pinterest.com/pin/create/button/?url='+encodeURIComponent(u)+'&media='+encodeURIComponent('https://myqr.omegaui.com/og-image.png')+'&description='+encodeURIComponent('MyQR Dynamic QR by Omega UI — one printed QR, change where it goes.')+'"><button type="button">Pinterest</button></a></div>'
+      +'<div class="row" style="margin-top:10px"><button id="registry_csv">Download QR registry (CSV)</button></div>'
       +'<p class="muted">Black-and-white, print-ready. Print or save it once — change the destination in this dashboard any time and the same code follows. Add it to a phone Home Screen and it works like an app button.</p></div>';
   }
   if(S.tab==='edit'){
@@ -614,6 +621,15 @@ app.addEventListener('click',async function(e){
     catch(err){toast(err.message,true)}
     return;
   }
+  if(t.id==='registry_csv'){try{var rows=await rpc('qr_dash_registry',{p_token:TOK});
+    var head=['qr_id','entity','number','account','slug','link','sequence','frequency','status','printed_at','created_at'];
+    var csv=head.join(',')+'\n'+(rows||[]).map(function(r){return head.map(function(k){return '"'+String(r[k]==null?'':r[k]).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+    var a2=document.createElement('a');a2.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a2.download='qr-registry.csv';a2.click();toast('Registry CSV downloaded — file it in Dropbox /QR Registry/')}
+    catch(err){toast(err.message,true)}return}
+  if(t.id==='share_native'){var su=el('link').value;
+    if(navigator.share){try{await navigator.share({title:'MyQR Dynamic QR by Omega UI',text:'Scan my MyQR code — one printed QR, change where it goes anytime.',url:su})}catch(err){}}
+    else{try{await navigator.clipboard.writeText(su);toast('Share link copied')}catch(err){el('link').select();toast('Press copy on your keyboard')}}return}
   if(t.id==='copy'){try{await navigator.clipboard.writeText(el('link').value);toast('Link copied')}catch(err){el('link').select();toast('Press copy on your keyboard')}return}
   if(t.id==='png'){var l=document.createElement('a');l.download='myqr-'+S.code.slug+'.png';l.href=el('qr').toDataURL('image/png');l.click();toast('QR downloaded — black and white, print-ready');return}
   if(t.id==='del'){if(!confirm('Delete this code for good? Printed copies will stop working.'))return;

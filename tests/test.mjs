@@ -296,3 +296,14 @@ for(const t of ['Sequences — name it, pick it, run it','Use on this code','dat
 const scan7=readFileSync(new URL('../api/scan.js',import.meta.url),'utf8');
 console.assert(scan7.includes('qr_sequence_frequency_gate')&&scan7.includes('gate.hold'),'scan frequency gate wired, tolerant pre-migration');
 console.log('PASS named sequences, quick select, frequency gate (static)');
+for(const t of ['share_native','Share on X','facebook.com/sharer','linkedin.com/sharing','wa.me','pinterest.com/pin/create','og:image','twitter:card','/favicon.svg','apple-touch-icon'])
+  console.assert(dash7.includes(t),'share/favicon '+t);
+console.log('PASS favicon, OG/Twitter meta, share buttons (static)');
+for(const t of ['qr_full_id','BRAC20270101213700001','qr_assign_full_id','qr_dash_registry','lpad(new.qr_number::text, 5'])
+  console.assert(nsMig.includes(t),'qr id standard '+t);
+for(const t of ['qr_full_id','registry_csv','hurricane spin','Download QR registry'])
+  console.assert(dash7.includes(t),'dashboard qr id/share '+t);
+const css7=readFileSync(new URL('../public/tyrq.css',import.meta.url),'utf8');
+for(const t of ['hurricane-spin','prefers-reduced-motion','max-width:640px','position:fixed','min-height:56px','overflow-x:hidden'])
+  console.assert(css7.includes(t),'mobile/hurricane css '+t);
+console.log('PASS QR ID standard, mobile revamp, hurricane, registry (static)');

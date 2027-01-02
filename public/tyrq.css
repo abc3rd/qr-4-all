@@ -147,3 +147,34 @@ body.scan main{flex:1;width:100%;max-width:560px;display:flex;flex-direction:col
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 .scanpaths{display:grid;gap:10px;margin-top:18px}.scan .scanpaths .btn{margin-top:0}.scanpaths .btn.no{background:var(--panel2);border-color:var(--line2);color:var(--ink)}
+
+/* ---- hurricane mark: transparent, spins when active/thinking ---- */
+.hurricane{display:inline-block;width:22px;height:22px;flex:none;color:var(--mag);
+  background:transparent;vertical-align:-5px}
+.hurricane svg{width:100%;height:100%;display:block;transform-origin:50% 50%}
+.hurricane.spin svg{animation:hurricane-spin 1.6s linear infinite}
+.hurricane.idle{color:var(--dim)}
+@keyframes hurricane-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.hurricane.spin svg{animation:none}}
+.brand .mark{background:transparent;outline:none;width:24px;height:24px}
+.qrid{font:700 13px var(--mono);letter-spacing:.08em;color:var(--ink);word-break:break-all}
+.qrid small{display:block;font:600 9px var(--mono);letter-spacing:.22em;color:var(--mut);text-transform:uppercase}
+
+/* ---- mobile-efficient revamp: thumb reach, compact, no h-scroll ---- */
+html,body{overflow-x:hidden}
+img,canvas,input,select,textarea{max-width:100%}
+@media (max-width:640px){
+  main{padding:12px 10px 84px}
+  .card{padding:12px;border-radius:2px;margin-bottom:10px}
+  h1{font-size:24px}h2{font-size:16px}
+  button,.btn{min-height:48px;padding:10px 14px}
+  input,select,textarea{font-size:16px;min-height:48px}
+  .row{flex-wrap:wrap;gap:8px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;
+    background:rgba(7,8,10,.97);border-top:1px solid var(--line2);
+    padding-bottom:env(safe-area-inset-bottom)}
+  .tabs button{flex:1;min-height:56px;padding:6px 2px;font-size:10px;line-height:1.2}
+  #qrbox canvas{width:min(78vw,320px);height:auto}
+  .sysnav a,.sysnav button{padding:0 10px}
+  .brand{padding:8px 10px}
+}
