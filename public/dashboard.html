@@ -99,9 +99,16 @@
   gtag('js',new Date());gtag('config','G-17CN4FQZ9M');
 })();
 </script>
-<link rel="stylesheet" href="/tyrq.css"></head><body>
+<link rel="stylesheet" href="/tyrq.css"><style>
+#draftbar{position:sticky;bottom:0;background:var(--panel,#111);border-top:1px solid var(--line,#333);padding:8px 12px;font-size:14px;display:none;z-index:40}
+#histdrawer{position:fixed;inset:0 auto 0 0;width:min(88vw,360px);background:var(--panel,#111);border-right:1px solid var(--line,#333);z-index:60;overflow:auto;padding:14px;transform:translateX(-105%);transition:transform .2s}
+#histdrawer.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.6)}
+#histdrawer button{min-height:44px;margin:4px 4px 4px 0}
+.histitem{border:1px solid var(--line,#333);border-radius:10px;padding:10px;margin:10px 0}
+</style></head><body>
 <header class="topbar"><a class="brand" href="/dashboard"><i class="mark" aria-hidden="true"></i><span style="color:var(--ink)">MyQR <span>Dynamic QR</span><small>powered by TyRQ · Omega UI</small></span></a>
 <nav class="sysnav" aria-label="MyQR"><a href="/dashboard" aria-current="page">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">Omega UI</a><span id="who" class="who"></span></nav></header>
+<aside id="histdrawer" aria-label="History"><div class="row" style="justify-content:space-between"><h2 style="margin:0">History</h2><button id="histclose">Close</button></div><div id="histbody"><p class="muted">Sequences you created and the QR codes using them. Reuse as-is, duplicate, or edit.</p></div></aside>
 <main id="app" class="narrow"><p class="muted">Loading…</p></main>
 <section id="kb" class="narrow" aria-label="Knowledge base"><div class="card"><h2>Knowledge Base</h2>
 <details><summary>How does a MyQR sequence work?</summary><p class="muted">One printed code. Each scan advances the person to the next step — or follows the Yes / No / Unsure guided path you set. No app needed to scan.</p></details>
@@ -133,11 +140,101 @@
 </div>
 <div class="legal"><span>MyQR Dynamic QR · powered by the TyRQ tool by Omega UI</span><a href="/dashboard">Dashboard</a><a href="/tools">Tools</a><a href="/help">Help</a><a href="/privacy">Privacy</a><a href="https://omegaui.com">omegaui.com</a></div>
 </div></footer>
-<div id="toast"></div>
+<div id="draftbar" role="status"></div><div id="toast"></div>
 <script>
 var SB='',PK='',CFG=fetch('/api/config').then(function(r){return r.json()}).then(function(c){SB=c.supabaseUrl;PK=c.publishableKey});
 var TOK=null,ME=null,S=null,app=document.getElementById('app');
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+var DRAFT_KEY='myqr-draft-v1',draftTimer=null,accountDraftAt=0;
+function draftLocal(){try{return JSON.parse(store(DRAFT_KEY)||'null')}catch(e){return null}}
+function draftStatus(msg){var b=el('draftbar');if(!b)return;b.textContent=msg;b.style.display=msg?'block':'none'}
+function draftTime(t){return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+function readSlotsInto(){(S&&S.slots||[]).forEach(function(x,ix){app.querySelectorAll('[data-slot="'+ix+'"]').forEach(function(n){x[n.getAttribute('data-sf')]=n.value});
+  var gr={};app.querySelectorAll('[data-gr="'+ix+'"]').forEach(function(n){var ans=n.getAttribute('data-ans');var u=app.querySelector('[data-gru="'+ix+'"][data-ans="'+ans+'"]');
+    gr[ans]=n.value.indexOf('step:')===0?{type:'step',position:+n.value.slice(5)}:(n.value==='link'?{type:'link',url:u?u.value:''}:{type:n.value})});
+  if(Object.keys(gr).length)x.guided_routes=gr})}
+function captureDraft(){
+  if(!S||!S.code)return;
+  if(S.tab==='edit')readEdit();
+  if(S.tab==='sequence')readSlotsInto();
+  if(S.tab!=='edit'&&S.tab!=='sequence')return;
+  var d={saved_at:Date.now(),tab:S.tab,code:S.code,steps:S.steps,slots:S.slots||[],
+    editSequenceId:S.editSequenceId||null,activeSequenceId:S.activeSequenceId||null};
+  try{store(DRAFT_KEY,JSON.stringify(d))}catch(e){}
+  draftStatus('Draft saved '+draftTime(d.saved_at)+' — safe to back out, close the app, or take a call.');
+  clearTimeout(draftTimer);
+  draftTimer=setTimeout(function(){if(TOK)rpc('qr_dash_draft_save',{p_token:TOK,p:d}).then(function(){accountDraftAt=d.saved_at;
+    draftStatus('Draft saved '+draftTime(d.saved_at)+' — on this device and your account.')}).catch(function(){})},800);
+}
+function clearDraft(){store(DRAFT_KEY,null);draftStatus('');if(TOK)rpc('qr_dash_draft_delete',{p_token:TOK}).catch(function(){})}
+async function bestDraft(){
+  var local=draftLocal(),acct=null;
+  if(TOK){try{var r=await rpc('qr_dash_draft_get',{p_token:TOK});acct=r&&r.draft}catch(e){}}
+  if(acct&&(!local||(acct.saved_at||0)>(local.saved_at||0)))return acct;
+  return local;
+}
+async function resumeDraft(d){
+  if(d.code&&d.code.id){await openCode(d.code.id,d.tab||'edit');
+    S.steps=d.steps||S.steps;if(d.slots&&d.slots.length)S.slots=d.slots;
+    S.editSequenceId=d.editSequenceId||S.editSequenceId;S.tab=d.tab||'edit';renderEdit();
+  }else{
+    S={code:d.code||{id:null,name:'',slug:'',mode:'personal',ask_name:true,at_end:'stay',paused:false},
+      steps:d.steps||[{kind:'link',title:'',url:''}],slots:d.slots||[],stats:null,people:[],
+      circles:[],paths:[],pathChoices:[],sequences:[],tab:d.tab||'edit'};
+    renderEdit();
+  }
+  draftStatus('Draft restored — saved '+draftTime(d.saved_at)+'. Keep going, or tap Create/Save when ready.');
+}
+function draftBanner(d){
+  return '<div class="card"><h2>Draft in progress</h2><p class="muted">'
+    +esc((d.code&&d.code.name)||'New QR code')+' · Draft saved '+esc(draftTime(d.saved_at))
+    +' ('+esc(when(new Date(d.saved_at).toISOString()))+'). Backing out, closing the app, or a phone call does not lose it.</p>'
+    +'<button class="main" id="draft_resume">Resume draft</button> '
+    +'<button id="draft_discard">Discard draft</button></div>';
+}
+async function openHistory(){
+  var dr=el('histdrawer'),body=el('histbody');dr.classList.add('open');
+  body.innerHTML='<p class="muted">Loading history…</p>';
+  var hist=null;try{hist=await rpc('qr_dash_history',{p_token:TOK})}catch(e){}
+  var h='',d=await bestDraft();
+  if(d)h+='<div class="histitem"><b>Draft in progress</b><div class="muted">'+esc((d.code&&d.code.name)||'New QR code')+' · saved '+esc(draftTime(d.saved_at))+'</div><button class="main" data-hist="resume">Resume</button><button data-hist="discard">Discard</button></div>';
+  var seqs=(hist&&hist.sequences)||(S&&S.sequences)||[];
+  h+='<h3>Sequences created</h3>';
+  if(!seqs.length)h+='<p class="muted">No sequences yet. Create one in a code\'s Sequence 1-10 tab — it shows here for reuse.</p>';
+  seqs.forEach(function(q){
+    h+='<div class="histitem"><b>'+esc(q.name)+'</b><div class="muted">'+esc(q.frequency||'every_scan')+' · '+(q.steps||0)+' steps'
+      +(q.updated_at?' · updated '+esc(when(q.updated_at)):'')+'</div>';
+    (q.codes||[]).forEach(function(c){h+='<div class="muted">QR: '+esc(c.name)+' · /r/'+esc(c.slug)+(c.qr_full_id?' · '+esc(c.qr_full_id):'')+(c.active?' · <b>running this sequence</b>':'')+'</div>'});
+    var cur=S&&S.code&&S.code.id;
+    if(cur)h+='<button class="main" data-hist="reuse" data-seq="'+q.id+'">Reuse on this code</button>';
+    h+='<button data-hist="edit" data-seq="'+q.id+'" data-code="'+(((q.codes||[])[0]||{}).id||cur||'')+'">Edit</button>'
+      +'<button data-hist="dup" data-seq="'+q.id+'" data-name="'+esc(q.name)+'" data-freq="'+esc(q.frequency||'every_scan')+'">Duplicate</button></div>';
+  });
+  var codes=(hist&&hist.codes)||[];
+  if(codes.length){h+='<h3>Your QR codes</h3>'+codes.map(function(c){
+    return '<div class="histitem"><b>'+esc(c.name)+'</b><div class="muted">/r/'+esc(c.slug)+(c.qr_full_id?' · '+esc(c.qr_full_id):'')+(c.paused?' · Paused':'')+'</div><button data-hist="open" data-code="'+c.id+'">Open</button></div>'}).join('')}
+  if(!hist)h+='<p class="muted">Account history syncs after the database update; this device list still works.</p>';
+  body.innerHTML=h;
+  body.querySelectorAll('[data-hist]').forEach(function(n){n.onclick=async function(){
+    var act=n.getAttribute('data-hist');
+    try{
+      if(act==='resume'){dr.classList.remove('open');await resumeDraft(d)}
+      if(act==='discard'){clearDraft();openHistory()}
+      if(act==='open'){dr.classList.remove('open');openCode(n.getAttribute('data-code'))}
+      if(act==='reuse'){var r=await rpc('qr_dash_sequence_activate',{p_token:TOK,p_code:S.code.id,p_sequence:n.getAttribute('data-seq')});
+        toast(r.name+' reused on this code — no edit needed');dr.classList.remove('open');openCode(S.code.id,'sequence')}
+      if(act==='edit'){var cid=n.getAttribute('data-code');if(!cid)return toast('Open a QR code first, then edit its sequence',true);
+        dr.classList.remove('open');await openCode(cid,'sequence');
+        var sq=await rpc('qr_dash_sequence10',{p_token:TOK,p_code:cid,p_sequence:n.getAttribute('data-seq')});
+        S.slots=sq.slots||[];S.editSequenceId=n.getAttribute('data-seq');renderEdit()}
+      if(act==='dup'){var cid2=(S&&S.code&&S.code.id)||((codes[0]||{}).id);
+        if(!cid2)return toast('Open a QR code first to duplicate into your library',true);
+        var nm=prompt('Name the copy:',n.getAttribute('data-name')+' copy');if(!nm)return;
+        await rpc('qr_dash_sequence_save',{p_token:TOK,p:{code_id:cid2,name:nm,frequency:n.getAttribute('data-freq'),duplicate_of:n.getAttribute('data-seq')}});
+        toast(nm+' created — reuse it from History');openHistory()}
+    }catch(e){toast(e.message,true)}
+  }});
+}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function el(id){return document.getElementById(id)}
 function toast(m,err){var t=el('toast');t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(function(){t.style.display='none'},err?6000:2600)}
@@ -201,12 +298,12 @@ async function showList(){
   el('who').innerHTML=esc(ME.email)+' <button id="out" style="padding:4px 10px">Sign out</button>';
   el('out').onclick=async function(){try{await rpc('qr_signout',{p_token:TOK})}catch(e){}TOK=null;ME=null;store('qrtok',null);showAuth('in')};
   var lim=(ME.limits&&ME.limits.code_limit)||1;
-  var h='<div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 style="margin:0">Your QR codes</h2>'
+  var h='<div class="row" style="justify-content:space-between;margin:4px 0 10px"><h2 style="margin:0">Your QR codes</h2><button id="hist_open">☰ History</button>'
     +(list.length<lim?'<button class="main" id="new">+ New code</button>':'<span class="pill">'+list.length+' of '+lim+' codes</span>')+'</div>';
   var unread=(ME._alerts||[]).filter(function(a){return !a.read});
   var pending=(ME._alerts||[]).filter(function(a){return a.assignment_status==='pending'});
   if(unread.length||pending.length)h+='<div class="card"><h2>New person — assign Purpose / Circle / Sequence</h2><p class="muted">In-app alert the moment they claim. Email/text sending is not built yet — tap Email/Text them, or assign below.</p>'+(pending.length?pending:unread).map(function(a){return '<p class="muted"><b>'+esc(a.person_name||'Someone')+'</b> scanned '+esc(a.code_name||'your code')+(a.scan_path?' · Purpose: '+esc(a.scan_path):'')+' · '+esc(a.contact_email||a.contact_phone||'no contact')+' · '+esc(when(a.at))+' · step '+(a.position||0)+' · '+esc(a.assignment_status||'')+'</p>'+(a.code_id?'<button data-assign-open="'+a.code_id+'">Assign now</button> ':'')+(a.contact_email?'<a href="mailto:'+esc(a.contact_email)+'"><button type="button">Email them</button></a> ':'')+(a.contact_phone?'<a href="sms:'+esc(a.contact_phone)+'"><button type="button">Text them</button></a>':'')}).join('')+'<button id="alerts_read">Mark read</button></div>';
-  h+=offerHtml(ME.limits);
+  h+=offerHtml(ME.limits);var _draft=await bestDraft();if(_draft)h+=draftBanner(_draft);
   if(!list.length)h+='<div class="card"><h2>No codes yet</h2><p class="muted">Press <b>+ New code</b> — your assigned name is created for you. Set where it goes, download the QR, print it once.</p></div>';
   list.forEach(function(c){
     h+='<div class="card codeitem" data-id="'+c.id+'"><div><div class="qrid"><small>QR ID</small>'+esc(c.qr_full_id||'—')+'</div><b>'+esc(c.name)+'</b> '+(c.paused?'<span class="pill off">Paused</span>':'')
@@ -215,6 +312,9 @@ async function showList(){
       +'</div><span class="pill">Open ›</span></div>';
   });
   app.innerHTML=h;
+  if(el('hist_open'))el('hist_open').onclick=openHistory;
+  if(el('draft_resume'))el('draft_resume').onclick=function(){resumeDraft(_draft)};
+  if(el('draft_discard'))el('draft_discard').onclick=function(){clearDraft();showList()};
   app.querySelectorAll('[data-assign-open]').forEach(function(n){n.onclick=function(){openCode(n.getAttribute('data-assign-open'),'scans')}});
   if(el('alerts_read'))el('alerts_read').onclick=async function(){try{await rpc('qr_dash_alerts_read',{p_token:TOK})}catch(e){}showList()};
   if(el('new'))el('new').onclick=function(){
@@ -337,7 +437,7 @@ async function savePath(ix){
 }
 function renderEdit(){
   var c=S.code,isNew=!c.id,h='';
-  h+='<div class="row" style="justify-content:space-between"><button id="back">‹ All codes</button><b>'+esc(c.name||'New code')+'</b>'+(c.paused?'<span class="pill off">Paused</span>':'<span></span>')+'</div>';
+  h+='<div class="row" style="justify-content:space-between"><button id="back">‹ All codes</button><button id="hist_open">☰ History</button><b>'+esc(c.name||'New code')+'</b>'+(c.paused?'<span class="pill off">Paused</span>':'<span></span>')+'</div>';
   h+='<div class="tabs" style="margin-top:10px">'
     +'<button data-tab="code" class="'+(S.tab==='code'?'on':'')+'"'+(isNew?' disabled':'')+'>QR code</button>'
     +'<button data-tab="edit" class="'+(S.tab==='edit'?'on':'')+'">Destination & steps</button>'
@@ -555,17 +655,17 @@ async function save(){
   }
   try{
     var r=await rpc('qr_dash_save',{p_token:TOK,p:{id:S.code.id,slug:S.code.slug||'',name:S.code.name,mode:S.code.mode||'personal',ask_name:S.code.ask_name,at_end:S.code.at_end||'stay',paused:S.code.paused,steps:S.steps.map(function(s){return{kind:s.kind,title:s.title,body:s.body,url:s.url,phone:s.phone,file_id:s.file_id}})}});
-    toast('Saved — same QR, new destination');
+    clearDraft();toast('Saved — same QR, new destination');
     openCode(r.id,'code');
   }catch(e){toast(e.message,true)}
 }
-app.addEventListener('input',function(e){var t=e.target,i=t.getAttribute('data-i'),f=t.getAttribute('data-f');
+app.addEventListener('input',function(e){setTimeout(captureDraft,0);var t=e.target,i=t.getAttribute('data-i'),f=t.getAttribute('data-f');
   if(i!==null&&f&&f!=='kind')S.steps[+i][f]=t.value;
   var ci=t.getAttribute('data-ci'),cf=t.getAttribute('data-cf');
   if(ci!==null&&cf&&cf!=='kind')S.circles[+ci].steps[+t.getAttribute('data-si')][cf]=t.value;
   var px=t.getAttribute('data-px'),pf=t.getAttribute('data-pf');
   if(px!==null&&pf&&pf!=='kind')S.paths[+px][pf]=t.value});
-app.addEventListener('change',async function(e){var t=e.target,i=t.getAttribute('data-i');
+app.addEventListener('change',async function(e){setTimeout(captureDraft,0);var t=e.target,i=t.getAttribute('data-i');
   if(t.id==='c_stepconfirm'){try{await rpc('qr_dash_step_confirm_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.require_step_confirm=t.checked;toast(t.checked?'Step confirmation on — position advances on confirmed access':'Step confirmation off — position advances on scan')}catch(err){toast(err.message,true)}return}
   if(t.id==='c_onboard'){try{await rpc('qr_dash_onboarding_toggle',{p_token:TOK,p_id:S.code.id,p_enabled:t.checked});S.code.onboarding_enabled=t.checked;toast(t.checked?'Yes/no setup on for new scanners':'Yes/no setup off — new scanners go straight to destination')}catch(err){toast(err.message,true)}return}
   if(i!==null&&t.getAttribute('data-f')==='kind'){readEdit();S.steps[+i].kind=t.value;renderEdit()}
@@ -580,16 +680,17 @@ app.addEventListener('change',async function(e){var t=e.target,i=t.getAttribute(
       toast(t.value?((pp.name||'They')+' added to the circle'):((pp.name||'They')+' removed from circles'));openCode(S.code.id,'scans')}
     catch(err){toast(err.message,true)}
   }});
-app.addEventListener('click',async function(e){
+app.addEventListener('click',async function(e){setTimeout(captureDraft,50);
   var t=e.target.closest('button');if(!t)return;
   var a=function(n){return t.getAttribute(n)};
-  if(t.id==='back')return showList();
+  if(t.id==='hist_open')return openHistory();
+  if(t.id==='back'){captureDraft();return showList();}
   function readSlots(){(S.slots||[]).forEach(function(x,ix){app.querySelectorAll('[data-slot="'+ix+'"]').forEach(function(n){x[n.getAttribute('data-sf')]=n.value});
     x.guided_routes={};app.querySelectorAll('[data-gr="'+ix+'"]').forEach(function(n){var ans=n.getAttribute('data-ans');var u=app.querySelector('[data-gru="'+ix+'"][data-ans="'+ans+'"]');
       x.guided_routes[ans]=n.value.indexOf('step:')===0?{type:'step',position:+n.value.slice(5)}:(n.value==='link'?{type:'link',url:u?u.value:''}:{type:n.value})})})}
   var ss=el('saveslots');if(ss)ss.onclick=async function(){readSlots();
     try{await rpc('qr_dash_sequence10_save',{p_token:TOK,p:{code_id:S.code.id,sequence_id:S.editSequenceId||null,slots:S.slots.map(function(x,ix){return{position:ix+1,kind:x.kind,title:x.title||null,body:x.body||null,value:x.value||null,circle_id:x.circle_id||null,guided_question:x.guided_question||null,guided_routes:x.guided_routes||{},form_template:x.form_template||null}})}});
-    toast('Sequence 1-10 saved — scanners follow it on their next scan');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}};
+    clearDraft();toast('Sequence 1-10 saved — scanners follow it on their next scan');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}};
   app.querySelectorAll('[data-sequse]').forEach(function(n){n.onclick=async function(){
     try{var r=await rpc('qr_dash_sequence_activate',{p_token:TOK,p_code:S.code.id,p_sequence:n.getAttribute('data-sequse')});
     toast(r.name+' is now running on this code');openCode(S.code.id,'sequence')}catch(e){toast(e.message,true)}}});
@@ -696,6 +797,10 @@ app.addEventListener('click',async function(e){
   }
 });
 setInterval(async function(){if(!TOK||!ME)return;try{var al=await rpc('qr_dash_alerts',{p_token:TOK});var pend=(al||[]).filter(function(a){return a.assignment_status==='pending'});var known=(ME._alerts||[]).filter(function(a){return a.assignment_status==='pending'}).length;ME._alerts=al;if(pend.length>known){toast('New person scanned — assign Purpose / Circle / Sequence');showList()}}catch(e){}},30000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)captureDraft()});
+window.addEventListener('pagehide',captureDraft);
+window.addEventListener('beforeunload',captureDraft);
+if(el('histclose'))el('histclose').onclick=function(){el('histdrawer').classList.remove('open')};
 TOK=store('qrtok')||null;
 var _qs=new URLSearchParams(location.search);
 if(_qs.get('reset')){showAuth('in');var _rt=_qs.get('reset');
